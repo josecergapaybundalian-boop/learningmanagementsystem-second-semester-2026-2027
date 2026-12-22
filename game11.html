@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>GrammarPulse: Parts of Speech Arena</title>
+<style>
+  :root {
+    --bg1: #020617;
+    --bg2: #0a1026;
+    --card: rgba(9, 15, 34, 0.86);
+    --ink: #f8fafc;
+    --muted: #94a3b8;
+    --border: rgba(0, 240, 255, 0.28);
+    --shadow: 0 14px 40px rgba(0, 0, 0, 0.55), 0 0 26px rgba(0, 240, 255, 0.10);
+
+    /* Part of Speech Neon Accents */
+    --noun: #00f0ff;
+    --noun-bg: rgba(0, 240, 255, 0.14);
+    --adj: #38ef7d;
+    --adj-bg: rgba(56, 239, 125, 0.14);
+    --adv: #c084fc;
+    --adv-bg: rgba(192, 132, 252, 0.15);
+    --pro: #fbbf24;
+    --pro-bg: rgba(251, 191, 36, 0.15);
+
+    --ok: #38ef7d;
+    --bad: #fb7185;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 14% 12%, rgba(0, 240, 255, 0.14), transparent 38%),
+      radial-gradient(circle at 86% 16%, rgba(192, 132, 252, 0.16), transparent 40%),
+      radial-gradient(circle at 50% 92%, rgba(56, 239, 125, 0.10), transparent 46%),
+      linear-gradient(160deg, #020617 0%, #090e26 52%, #030712 100%);
+    background-attachment: fixed;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(192, 132, 252, 0.04) 1px, transparent 1px);
+    background-size: 46px 46px;
+    z-index: 0;
+  }
+
+  .hidden { display: none !important; }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 12px 14px 32px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(9, 15, 34, 0.82);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 8px 14px;
+    box-shadow: 0 0 22px rgba(0, 240, 255, 0.10);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 900;
+    font-size: clamp(1rem, 2.4vw, 1.26rem);
+    letter-spacing: 0.01em;
+  }
+  .brand-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    font-size: 1.1rem;
+    color: #020617;
+    background: linear-gradient(135deg, var(--noun), var(--adv));
+    box-shadow: 0 0 16px rgba(0, 240, 255, 0.45);
+  }
+  .top-actions { display: flex; align-items: center; gap: 8px; }
+
+  .icon-btn {
+    border: 1px solid rgba(0, 240, 255, 0.32);
+    background: rgba(15, 23, 42, 0.88);
+    color: #e2e8f0;
+    border-radius: 11px;
+    padding: 7px 12px;
+    font-weight: 800;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .icon-btn:hover { background: rgba(30, 41, 59, 0.96); border-color: var(--noun); }
+  .icon-btn:active { transform: scale(0.96); }
+
+  /* Glass Card */
+  .card {
+    background: var(--card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 22px;
+    box-shadow: var(--shadow);
+  }
+
+  .hero { text-align: center; margin-bottom: 14px; }
+  .hero h1 {
+    margin: 0 0 6px;
+    font-size: clamp(1.65rem, 4.4vw, 2.5rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, var(--noun), var(--adj), var(--adv), var(--pro));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero p { margin: 0; color: var(--muted); font-size: 0.96rem; }
+
+  /* Legend */
+  .legend-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 14px 0 18px;
+  }
+  @media (max-width: 720px) { .legend-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 420px) { .legend-grid { grid-template-columns: 1fr; } }
+
+  .legend-card {
+    border-radius: 14px;
+    padding: 10px 12px;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+  }
+  .legend-card.l-noun { border-color: rgba(0, 240, 255, 0.45); background: var(--noun-bg); }
+  .legend-card.l-adj  { border-color: rgba(56, 239, 125, 0.45); background: var(--adj-bg); }
+  .legend-card.l-adv  { border-color: rgba(192, 132, 252, 0.45); background: var(--adv-bg); }
+  .legend-card.l-pro  { border-color: rgba(251, 191, 36, 0.45); background: var(--pro-bg); }
+  .legend-title { font-weight: 900; font-size: 0.82rem; letter-spacing: 0.06em; margin-bottom: 3px; }
+  .l-noun .legend-title { color: var(--noun); }
+  .l-adj  .legend-title { color: var(--adj); }
+  .l-adv  .legend-title { color: var(--adv); }
+  .l-pro  .legend-title { color: var(--pro); }
+  .legend-desc { font-size: 0.76rem; color: #e2e8f0; line-height: 1.3; }
+
+  .section-label {
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--noun);
+    margin: 14px 0 8px;
+  }
+
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 560px) { .mode-grid { grid-template-columns: 1fr; } }
+
+  .mode-card {
+    cursor: pointer;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 15px;
+    padding: 12px 14px;
+    background: rgba(15, 23, 42, 0.78);
+    color: #f8fafc;
+    text-align: left;
+    transition: all 0.14s ease;
+  }
+  .mode-card.active {
+    border-color: var(--noun);
+    background: var(--noun-bg);
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.18);
+  }
+  .mode-card strong { display: block; font-size: 0.96rem; margin-bottom: 2px; }
+  .mode-card span { font-size: 0.78rem; color: var(--muted); }
+
+  .names-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  @media (max-width: 560px) { .names-grid { grid-template-columns: 1fr; } }
+
+  .name-field label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 800;
+    margin-bottom: 4px;
+    color: #cbd5e1;
+  }
+  .name-field input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 11px;
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    background: rgba(2, 6, 23, 0.85);
+    color: #f8fafc;
+    font-size: 0.94rem;
+    font-weight: 700;
+    outline: none;
+  }
+  .name-field input:focus { border-color: var(--noun); box-shadow: 0 0 12px rgba(0, 240, 255, 0.25); }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill-btn {
+    cursor: pointer;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(15, 23, 42, 0.82);
+    color: #e2e8f0;
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-weight: 800;
+    font-size: 0.84rem;
+    transition: all 0.14s ease;
+  }
+  .pill-btn:hover { border-color: var(--noun); }
+  .pill-btn.active {
+    border-color: var(--adj);
+    background: var(--adj-bg);
+    color: #dcfce7;
+    box-shadow: 0 0 14px rgba(56, 239, 125, 0.18);
+  }
+  .pill-btn.active-adv {
+    border-color: var(--adv);
+    background: var(--adv-bg);
+    color: #f3e8ff;
+    box-shadow: 0 0 14px rgba(192, 132, 252, 0.2);
+  }
+  .pill-btn.active-pro {
+    border-color: var(--pro);
+    background: var(--pro-bg);
+    color: #fef3c7;
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.2);
+  }
+
+  .btn {
+    border: none;
+    border-radius: 14px;
+    padding: 13px 22px;
+    font-weight: 900;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: transform 0.1s ease, filter 0.12s ease;
+  }
+  .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn:active { transform: translateY(1px) scale(0.98); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--noun), var(--adj));
+    color: #020617;
+    box-shadow: 0 0 22px rgba(0, 240, 255, 0.34);
+  }
+  .btn-secondary {
+    background: rgba(30, 41, 59, 0.94);
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+  }
+
+  /* HUD */
+  .hud {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+  @media (max-width: 640px) {
+    .hud { grid-template-columns: 1fr 1fr; }
+    .hud-mid { grid-column: 1 / -1; order: -1; }
+  }
+  .player-pill {
+    background: rgba(9, 15, 34, 0.84);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 16px;
+    padding: 9px 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: all 0.16s ease;
+  }
+  .player-pill.turn-p1 {
+    border-color: var(--noun);
+    background: rgba(0, 240, 255, 0.12);
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.22);
+  }
+  .player-pill.turn-p2 {
+    border-color: var(--adv);
+    background: rgba(192, 132, 252, 0.14);
+    box-shadow: 0 0 18px rgba(192, 132, 252, 0.22);
+  }
+  .p-name { font-weight: 900; font-size: 0.9rem; display: flex; align-items: center; gap: 6px; }
+  .turn-dot {
+    font-size: 0.62rem;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 999px;
+    color: #020617;
+    text-transform: uppercase;
+  }
+  .p-stats { font-size: 0.74rem; color: #cbd5e1; font-weight: 700; }
+  .p-score { font-size: 1.32rem; font-weight: 900; color: var(--pro); }
+
+  .hud-mid {
+    text-align: center;
+    background: rgba(9, 15, 34, 0.86);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 14px;
+    min-width: 132px;
+  }
+  .hud-q { font-weight: 900; font-size: 0.96rem; color: var(--noun); }
+  .hud-sub { font-size: 0.68rem; color: var(--muted); font-weight: 800; }
+
+  /* Interactive Stage Card */
+  .stage-card {
+    background:
+      radial-gradient(circle at 50% 0%, rgba(0, 240, 255, 0.14), transparent 60%),
+      rgba(9, 15, 34, 0.88);
+    border: 2px solid rgba(0, 240, 255, 0.42);
+    border-radius: 22px;
+    padding: 20px 22px;
+    box-shadow: 0 0 30px rgba(0, 240, 255, 0.16), 0 14px 36px rgba(0, 0, 0, 0.5);
+    text-align: center;
+  }
+  .stage-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .tier-badge {
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(192, 132, 252, 0.18);
+    border: 1px solid rgba(192, 132, 252, 0.55);
+    color: #e9d5ff;
+    text-transform: uppercase;
+  }
+  .hint-btn {
+    cursor: pointer;
+    border-radius: 999px;
+    padding: 5px 13px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    border: 1px solid rgba(251, 191, 36, 0.5);
+    background: rgba(251, 191, 36, 0.14);
+    color: #fde68a;
+    transition: all 0.14s ease;
+  }
+  .hint-btn:hover:not(:disabled) { background: rgba(251, 191, 36, 0.24); }
+  .hint-btn:disabled { opacity: 0.5; cursor: default; }
+
+  .holo-wrap { margin: 8px 0 18px; }
+  .holo-label {
+    font-size: 0.68rem;
+    font-weight: 900;
+    letter-spacing: 0.16em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .holo-word {
+    display: inline-block;
+    padding: 8px 26px;
+    border-radius: 999px;
+    font-size: clamp(1.45rem, 3.6vw, 2.2rem);
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    color: #ffffff;
+    background: rgba(0, 240, 255, 0.14);
+    border: 2px solid var(--noun);
+    box-shadow: 0 0 24px rgba(0, 240, 255, 0.35), inset 0 0 14px rgba(0, 240, 255, 0.18);
+  }
+
+  .sentence-display {
+    font-size: clamp(1.16rem, 2.7vw, 1.56rem);
+    font-weight: 800;
+    line-height: 1.5;
+    color: #f8fafc;
+    max-width: 780px;
+    margin: 0 auto;
+  }
+  .target-hl {
+    display: inline-block;
+    padding: 1px 10px;
+    margin: 0 2px;
+    border-radius: 10px;
+    color: #020617;
+    background: linear-gradient(135deg, #00f0ff, #7dd3fc);
+    font-weight: 900;
+    border-bottom: 3px solid #ffffff;
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.5);
+  }
+  .hint-box {
+    margin: 14px auto 0;
+    max-width: 680px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(251, 191, 36, 0.12);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    color: #fef3c7;
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+
+  /* Answer Grid */
+  .answer-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 560px) { .answer-grid { grid-template-columns: 1fr; } }
+
+  .ans-btn {
+    cursor: pointer;
+    border-radius: 18px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    text-align: left;
+    color: #f8fafc;
+    background: rgba(15, 23, 42, 0.88);
+    border: 2px solid transparent;
+    transition: transform 0.1s ease, filter 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  }
+  .ans-btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.1); }
+  .ans-btn:active:not(:disabled) { transform: translateY(1px); }
+  .ans-btn:disabled { cursor: default; }
+
+  .ans-noun { border-color: rgba(0, 240, 255, 0.65); background: linear-gradient(135deg, rgba(0, 240, 255, 0.22), rgba(2, 132, 199, 0.18)); }
+  .ans-adj  { border-color: rgba(56, 239, 125, 0.65); background: linear-gradient(135deg, rgba(56, 239, 125, 0.22), rgba(5, 150, 105, 0.18)); }
+  .ans-adv  { border-color: rgba(192, 132, 252, 0.65); background: linear-gradient(135deg, rgba(192, 132, 252, 0.24), rgba(124, 58, 237, 0.18)); }
+  .ans-pro  { border-color: rgba(251, 191, 36, 0.65); background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(217, 119, 6, 0.18)); }
+
+  .ans-btn.correct {
+    border-color: #38ef7d !important;
+    box-shadow: 0 0 0 3px rgba(56, 239, 125, 0.4), 0 0 26px rgba(56, 239, 125, 0.45);
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.45), rgba(56, 239, 125, 0.3)) !important;
+  }
+  .ans-btn.wrong {
+    border-color: #fb7185 !important;
+    background: linear-gradient(135deg, rgba(190, 18, 60, 0.45), rgba(251, 113, 133, 0.28)) !important;
+  }
+  .ans-btn.dim { opacity: 0.32; }
+
+  .ans-key {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 0.9rem;
+    background: rgba(2, 6, 23, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    flex-shrink: 0;
+  }
+  .ans-title { font-weight: 900; font-size: 1.1rem; letter-spacing: 0.04em; }
+  .ans-noun .ans-title { color: var(--noun); }
+  .ans-adj  .ans-title { color: var(--adj); }
+  .ans-adv  .ans-title { color: var(--adv); }
+  .ans-pro  .ans-title { color: var(--pro); }
+  .ans-sub { font-size: 0.78rem; color: #cbd5e1; font-weight: 600; margin-top: 2px; }
+
+  /* Feedback */
+  .feedback {
+    margin-top: 14px;
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .feedback.ok { background: rgba(56, 239, 125, 0.14); border: 1px solid var(--ok); color: #d1fae5; }
+  .feedback.bad { background: rgba(251, 113, 133, 0.14); border: 1px solid var(--bad); color: #ffe4e6; }
+  .fb-title { font-weight: 900; font-size: 1rem; margin-bottom: 3px; }
+  .fb-exp { font-size: 0.9rem; font-weight: 600; opacity: 0.95; }
+
+  .kbd-hint {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+
+  /* Summary */
+  .sum-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
+  @media (max-width: 600px) { .sum-grid { grid-template-columns: 1fr; } }
+  .sum-box {
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 18px;
+    padding: 16px;
+    background: rgba(15, 23, 42, 0.84);
+    text-align: center;
+  }
+  .sum-box.winner {
+    border-color: var(--pro);
+    background: rgba(251, 191, 36, 0.10);
+    box-shadow: 0 0 24px rgba(251, 191, 36, 0.22);
+  }
+  .sum-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    font-weight: 700;
+    padding: 5px 0;
+    border-bottom: 1px dashed rgba(148, 163, 184, 0.25);
+  }
+  .sum-line:last-child { border-bottom: none; }
+
+  .breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 14px 0 18px;
+  }
+  @media (max-width: 640px) { .breakdown-grid { grid-template-columns: repeat(2, 1fr); } }
+  .bd-card {
+    border-radius: 14px;
+    padding: 10px;
+    background: rgba(15, 23, 42, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    text-align: center;
+  }
+  .bd-val { font-size: 1.2rem; font-weight: 900; margin: 4px 0 2px; }
+  .bd-sub { font-size: 0.72rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">⚡</div>
+      <span>GrammarPulse</span>
+    </div>
+    <div class="top-actions">
+      <button id="btnHome" class="icon-btn hidden" type="button">🏠 Setup</button>
+      <button id="btnMute" class="icon-btn" type="button">🔊 Sound</button>
+    </div>
+  </header>
+
+  <!-- SETUP / START SCREEN -->
+  <main id="setupScreen" class="card">
+    <div class="hero">
+      <h1>Parts of Speech Arena</h1>
+      <p>Identify whether the glowing target word is a <b>Noun</b>, <b>Adjective</b>, <b>Adverb</b>, or <b>Pronoun</b>!</p>
+    </div>
+
+    <!-- Color-coded Legend -->
+    <div class="legend-grid">
+      <div class="legend-card l-noun">
+        <div class="legend-title">NOUN</div>
+        <div class="legend-desc">Names a person, place, thing, or idea (e.g., <i>city, bravery, robot</i>).</div>
+      </div>
+      <div class="legend-card l-adj">
+        <div class="legend-title">ADJECTIVE</div>
+        <div class="legend-desc">Describes a noun or pronoun (e.g., <i>glowing, brave, ancient</i>).</div>
+      </div>
+      <div class="legend-card l-adv">
+        <div class="legend-title">ADVERB</div>
+        <div class="legend-desc">Describes a verb, adjective, or adverb (e.g., <i>quickly, very, always</i>).</div>
+      </div>
+      <div class="legend-card l-pro">
+        <div class="legend-title">PRONOUN</div>
+        <div class="legend-desc">Replaces a noun (e.g., <i>she, they, ourselves, who</i>).</div>
+      </div>
+    </div>
+
+    <div class="section-label">1. Game Mode</div>
+    <div class="mode-grid">
+      <button id="mode1P" class="mode-card active" type="button">
+        <strong>👤 1 Player</strong>
+        <span>Solo practice with streaks, hints &amp; accuracy breakdown</span>
+      </button>
+      <button id="mode2P" class="mode-card" type="button">
+        <strong>👥 2 Players (Turn-Based)</strong>
+        <span>Alternate turns head-to-head and crown the winner!</span>
+      </button>
+    </div>
+
+    <div class="names-grid">
+      <div class="name-field">
+        <label for="inputP1">Player 1 Name</label>
+        <input id="inputP1" type="text" value="Player 1" maxlength="16" />
+      </div>
+      <div class="name-field hidden" id="p2NameWrap">
+        <label for="inputP2">Player 2 Name</label>
+        <input id="inputP2" type="text" value="Player 2" maxlength="16" />
+      </div>
+    </div>
+
+    <div class="section-label">2. Category</div>
+    <div class="pill-row" id="catRow">
+      <button class="pill-btn active" data-cat="mixed" type="button">🎲 Mixed Challenge</button>
+      <button class="pill-btn" data-cat="noun" type="button">Nouns Only</button>
+      <button class="pill-btn" data-cat="adjective" type="button">Adjectives Only</button>
+      <button class="pill-btn" data-cat="adverb" type="button">Adverbs Only</button>
+      <button class="pill-btn" data-cat="pronoun" type="button">Pronouns Only</button>
+    </div>
+
+    <div class="section-label">3. Difficulty Tier</div>
+    <div class="pill-row" id="diffRow">
+      <button class="pill-btn" data-diff="basic" type="button">Basic</button>
+      <button class="pill-btn" data-diff="intermediate" type="button">Intermediate</button>
+      <button class="pill-btn" data-diff="advanced" type="button">Advanced</button>
+      <button class="pill-btn active-adv" data-diff="all" type="button">All Levels</button>
+    </div>
+
+    <div class="section-label">4. Round Length (Questions Per Player)</div>
+    <div class="pill-row" id="lenRow">
+      <button class="pill-btn" data-len="8" type="button">8 Questions</button>
+      <button class="pill-btn active-pro" data-len="12" type="button">12 Questions</button>
+      <button class="pill-btn" data-len="16" type="button">16 Questions</button>
+    </div>
+
+    <div style="margin-top:20px;display:flex;justify-content:center;">
+      <button id="btnStart" class="btn btn-primary" type="button" style="width:min(360px,100%);font-size:1.08rem;padding:15px 28px;">
+        ⚡ LAUNCH ARENA
+      </button>
+    </div>
+  </main>
+
+  <!-- GAMEPLAY SCREEN -->
+  <section id="gameScreen" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+    <!-- HUD -->
+    <div class="hud">
+      <div id="hudP1" class="player-pill turn-p1">
+        <div>
+          <div class="p-name">
+            <span id="hudP1Name">Player 1</span>
+            <span id="hudP1Turn" class="turn-dot" style="background:var(--noun);">Turn</span>
+          </div>
+          <div id="hudP1Stats" class="p-stats">x0 streak &bull; 0% acc</div>
+        </div>
+        <div id="hudP1Score" class="p-score">0</div>
+      </div>
+
+      <div class="hud-mid">
+        <div id="hudQCount" class="hud-q">Q 1 / 12</div>
+        <div id="hudModeLbl" class="hud-sub">Mixed &bull; All Levels</div>
+      </div>
+
+      <div id="hudP2" class="player-pill hidden">
+        <div>
+          <div class="p-name">
+            <span id="hudP2Name">Player 2</span>
+            <span id="hudP2Turn" class="turn-dot hidden" style="background:var(--adv);">Turn</span>
+          </div>
+          <div id="hudP2Stats" class="p-stats">x0 streak &bull; 0% acc</div>
+        </div>
+        <div id="hudP2Score" class="p-score">0</div>
+      </div>
+    </div>
+
+    <!-- TOP INTERACTIVE STAGE CARD -->
+    <div class="stage-card">
+      <div class="stage-top-row">
+        <span id="tierBadge" class="tier-badge">BASIC</span>
+        <button id="btnHint" class="hint-btn" type="button">💡 Need a Hint? (-25 base pts)</button>
+      </div>
+
+      <div class="holo-wrap">
+        <div class="holo-label">IDENTIFY THE TARGET WORD</div>
+        <div id="holoWord" class="holo-word">word</div>
+      </div>
+
+      <div id="sentenceDisplay" class="sentence-display">Loading sentence...</div>
+      <div id="hintBox" class="hint-box hidden"></div>
+    </div>
+
+    <!-- BOTTOM ANSWER GRID -->
+    <div class="card" style="padding:18px;">
+      <div id="answerGrid" class="answer-grid">
+        <button class="ans-btn ans-noun" data-pos="noun" type="button">
+          <span class="ans-key">1</span>
+          <div>
+            <div class="ans-title">NOUN</div>
+            <div class="ans-sub">Person, Place, Thing, or Idea</div>
+          </div>
+        </button>
+        <button class="ans-btn ans-adj" data-pos="adjective" type="button">
+          <span class="ans-key">2</span>
+          <div>
+            <div class="ans-title">ADJECTIVE</div>
+            <div class="ans-sub">Describes a Noun or Pronoun</div>
+          </div>
+        </button>
+        <button class="ans-btn ans-adv" data-pos="adverb" type="button">
+          <span class="ans-key">3</span>
+          <div>
+            <div class="ans-title">ADVERB</div>
+            <div class="ans-sub">Describes a Verb, Adj, or Adverb</div>
+          </div>
+        </button>
+        <button class="ans-btn ans-pro" data-pos="pronoun" type="button">
+          <span class="ans-key">4</span>
+          <div>
+            <div class="ans-title">PRONOUN</div>
+            <div class="ans-sub">Replaces a Noun</div>
+          </div>
+        </button>
+      </div>
+
+      <div id="feedbackBar" class="feedback hidden">
+        <div>
+          <div id="fbTitle" class="fb-title"></div>
+          <div id="fbExp" class="fb-exp"></div>
+        </div>
+        <button id="btnNext" class="btn btn-primary" type="button">Next Question →</button>
+      </div>
+
+      <div class="kbd-hint">Keyboard: press <b>1–4</b> or <b>A–D</b> to answer &bull; <b>Enter</b> or <b>Space</b> for Next</div>
+    </div>
+  </section>
+
+  <!-- END / WINNER SUMMARY SCREEN -->
+  <section id="summaryScreen" class="card hidden" style="text-align:center;">
+    <div style="font-size:2.9rem;">🏆</div>
+    <h2 id="sumTitle" style="margin:4px 0 4px;font-size:2rem;font-weight:900;">Arena Complete!</h2>
+    <p id="sumSub" style="margin:0;color:var(--muted);font-weight:600;"></p>
+    <div id="sumGrid" class="sum-grid"></div>
+
+    <div class="section-label" style="text-align:center;">Accuracy Breakdown by Part of Speech</div>
+    <div id="breakdownGrid" class="breakdown-grid"></div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+      <button id="btnPlayAgain" class="btn btn-primary" type="button">🔁 Play Again</button>
+      <button id="btnBackSetup" class="btn btn-secondary" type="button">⚙️ Back to Setup</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+
+  // =========================================================
+  // 1. SYNTHESIZED WEB AUDIO API SOUND EFFECTS (OFFLINE)
+  // =========================================================
+  const sfx = {
+    ctx: null,
+    muted: false,
+    init() {
+      try {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      } catch (e) {}
+    },
+    tone(freq, dur, type = 'sine', vol = 0.08, slide = 0) {
+      try {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      } catch (e) {}
+    },
+    click() { this.tone(540, 0.05, 'sine', 0.05, 80); },
+    hint() { this.tone(620, 0.09, 'triangle', 0.06, 120); },
+    correct() {
+      this.tone(587, 0.11, 'triangle', 0.08);
+      setTimeout(() => this.tone(880, 0.18, 'triangle', 0.09), 85);
+    },
+    wrong() { this.tone(185, 0.24, 'sawtooth', 0.075, -55); },
+    fanfare() {
+      [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.22, 'triangle', 0.085), i * 95));
+    }
+  };
+
+  // =========================================================
+  // 2. CURATED 64-QUESTION BANK (16 PER PART OF SPEECH)
+  //    Spread evenly across basic / intermediate / advanced
+  // =========================================================
+  const BANK = [
+    // ---------- NOUNS (16) ----------
+    { pos: 'noun', diff: 'basic', sentence: 'The friendly astronaut waved from the bright window.', target: 'astronaut', hint: 'Ask: Is this word naming a person?', exp: '"astronaut" names a person, so it is a Noun.' },
+    { pos: 'noun', diff: 'basic', sentence: 'Our dog chased a bouncing ball across the park.', target: 'park', hint: 'Think: Does it name a specific place?', exp: '"park" names a place, so it is a Noun.' },
+    { pos: 'noun', diff: 'basic', sentence: 'Maya placed her shiny telescope on the wooden desk.', target: 'telescope', hint: 'Can you touch or see this object?', exp: '"telescope" names a thing, so it is a Noun.' },
+    { pos: 'noun', diff: 'basic', sentence: 'A warm breeze drifted across the calm ocean.', target: 'ocean', hint: 'This names a large geographical place/thing.', exp: '"ocean" names a place/thing, so it is a Noun.' },
+    { pos: 'noun', diff: 'basic', sentence: 'The students opened the heavy library door quietly.', target: 'door', hint: 'You can see and open this physical object.', exp: '"door" names a thing, so it is a Noun.' },
+    { pos: 'noun', diff: 'basic', sentence: 'Fresh apples filled the woven basket on the table.', target: 'basket', hint: 'It holds the apples — it is a physical object.', exp: '"basket" names a thing, so it is a Noun.' },
+
+    { pos: 'noun', diff: 'intermediate', sentence: 'True friendship helps people overcome hard days.', target: 'friendship', hint: 'It is an idea or feeling you cannot touch.', exp: '"friendship" is an abstract idea, so it is a Noun.' },
+    { pos: 'noun', diff: 'intermediate', sentence: 'The crowd cheered as the singer showed great courage.', target: 'courage', hint: 'It follows the adjective "great" and names a quality.', exp: '"courage" is an abstract Noun naming a quality.' },
+    { pos: 'noun', diff: 'intermediate', sentence: 'Curiosity led the young inventor to build a drone.', target: 'Curiosity', hint: 'It acts as the subject of the sentence and names an idea.', exp: '"Curiosity" names an idea/quality, so it is a Noun.' },
+    { pos: 'noun', diff: 'intermediate', sentence: 'Sunlight sparkled along the surface of the quiet harbor.', target: 'harbor', hint: 'Look after "the quiet" — it names a place for boats.', exp: '"harbor" names a place, so it is a Noun.' },
+    { pos: 'noun', diff: 'intermediate', sentence: 'Her careful preparation ensured a smooth presentation.', target: 'preparation', hint: 'Words ending in -tion often name concepts or things.', exp: '"preparation" names a concept/process, so it is a Noun.' },
+
+    { pos: 'noun', diff: 'advanced', sentence: 'The committee praised his remarkable resilience under pressure.', target: 'resilience', hint: 'It is modified by "remarkable" and names a trait.', exp: '"resilience" is an abstract Noun naming the ability to recover.' },
+    { pos: 'noun', diff: 'advanced', sentence: 'Engineers analyzed the structural integrity of the new bridge.', target: 'integrity', hint: 'It follows the adjective "structural".', exp: '"integrity" names a state or quality, so it is a Noun.' },
+    { pos: 'noun', diff: 'advanced', sentence: 'Her sudden departure left the entire laboratory silent.', target: 'departure', hint: 'Notice "Her sudden" describes this word.', exp: '"departure" names an event/act of leaving, so it is a Noun.' },
+    { pos: 'noun', diff: 'advanced', sentence: 'Skepticism can be useful when testing a bold hypothesis.', target: 'hypothesis', hint: 'It follows "a bold" and names a scientific idea.', exp: '"hypothesis" names a proposed explanation (thing/idea), so it is a Noun.' },
+    { pos: 'noun', diff: 'advanced', sentence: 'Absolute silence filled the ancient cathedral at dawn.', target: 'silence', hint: 'It is the subject described by "Absolute".', exp: '"silence" names a state/condition, so it is an abstract Noun.' },
+
+    // ---------- ADJECTIVES (16) ----------
+    { pos: 'adjective', diff: 'basic', sentence: 'The energetic puppy jumped over the small fence.', target: 'energetic', hint: 'It comes before "puppy" and tells what kind of puppy.', exp: '"energetic" describes the noun "puppy", so it is an Adjective.' },
+    { pos: 'adjective', diff: 'basic', sentence: 'We watched a glowing sunset from the sandy beach.', target: 'glowing', hint: 'Which word is it describing right after it?', exp: '"glowing" describes the noun "sunset", so it is an Adjective.' },
+    { pos: 'adjective', diff: 'basic', sentence: 'She wore a cozy scarf during the chilly morning.', target: 'chilly', hint: 'It describes how the morning feels.', exp: '"chilly" describes the noun "morning", so it is an Adjective.' },
+    { pos: 'adjective', diff: 'basic', sentence: 'Three colorful kites soared above the green hill.', target: 'colorful', hint: 'It tells us what the kites look like.', exp: '"colorful" describes the noun "kites", so it is an Adjective.' },
+    { pos: 'adjective', diff: 'basic', sentence: 'Leo carried a heavy backpack up the steep stairs.', target: 'heavy', hint: 'It tells us something about the backpack.', exp: '"heavy" describes the noun "backpack", so it is an Adjective.' },
+    { pos: 'adjective', diff: 'basic', sentence: 'The chef served a delicious bowl of hot soup.', target: 'delicious', hint: 'It describes the noun "bowl" (of soup).', exp: '"delicious" describes a noun, so it is an Adjective.' },
+
+    { pos: 'adjective', diff: 'intermediate', sentence: 'The ancient temple stood hidden behind tangled vines.', target: 'ancient', hint: 'It tells the age of the temple.', exp: '"ancient" describes the noun "temple", so it is an Adjective.' },
+    { pos: 'adjective', diff: 'intermediate', sentence: 'Our guide remained calm despite the sudden storm.', target: 'calm', hint: 'It follows the linking verb "remained" to describe "guide".', exp: '"calm" is a predicate Adjective describing the noun "guide".' },
+    { pos: 'adjective', diff: 'intermediate', sentence: 'The museum displayed a fragile vase from Egypt.', target: 'fragile', hint: 'It describes what kind of vase it is.', exp: '"fragile" describes the noun "vase", so it is an Adjective.' },
+    { pos: 'adjective', diff: 'intermediate', sentence: 'That melody sounds remarkably familiar to me.', target: 'familiar', hint: 'It follows the linking verb "sounds" and describes "melody".', exp: '"familiar" describes the noun "melody", so it is an Adjective.' },
+    { pos: 'adjective', diff: 'intermediate', sentence: 'Solar panels provide a renewable source of power.', target: 'renewable', hint: 'It describes what kind of source it is.', exp: '"renewable" describes the noun "source", so it is an Adjective.' },
+
+    { pos: 'adjective', diff: 'advanced', sentence: 'The scientist delivered an eloquent speech at the summit.', target: 'eloquent', hint: 'It describes the quality of the noun "speech".', exp: '"eloquent" describes the noun "speech", so it is an Adjective.' },
+    { pos: 'adjective', diff: 'advanced', sentence: 'Smartphones have become ubiquitous in modern daily life.', target: 'ubiquitous', hint: 'It follows "have become" and describes "Smartphones".', exp: '"ubiquitous" is an Adjective describing "Smartphones".' },
+    { pos: 'adjective', diff: 'advanced', sentence: 'The hiker stayed vigilant along the treacherous ridge.', target: 'treacherous', hint: 'It describes the dangerous noun "ridge".', exp: '"treacherous" describes the noun "ridge", so it is an Adjective.' },
+    { pos: 'adjective', diff: 'advanced', sentence: 'The witness gave a concise summary of the accident.', target: 'concise', hint: 'It tells what kind of summary was given.', exp: '"concise" describes the noun "summary", so it is an Adjective.' },
+    { pos: 'adjective', diff: 'advanced', sentence: 'Because the clues were ambiguous, detectives kept searching.', target: 'ambiguous', hint: 'It follows "were" and describes "clues".', exp: '"ambiguous" describes the noun "clues", so it is an Adjective.' },
+
+    // ---------- ADVERBS (16) ----------
+    { pos: 'adverb', diff: 'basic', sentence: 'The cheetah sprinted swiftly across the open grass.', target: 'swiftly', hint: 'Ask: HOW did the cheetah sprint?', exp: '"swiftly" describes HOW it sprinted (verb), so it is an Adverb.' },
+    { pos: 'adverb', diff: 'basic', sentence: 'Please speak softly inside the quiet hospital hallway.', target: 'softly', hint: 'It modifies the action verb "speak".', exp: '"softly" describes HOW to speak, so it is an Adverb.' },
+    { pos: 'adverb', diff: 'basic', sentence: 'My brother always checks his bike helmet before riding.', target: 'always', hint: 'Ask: HOW OFTEN does he check it?', exp: '"always" tells frequency for the verb "checks", so it is an Adverb.' },
+    { pos: 'adverb', diff: 'basic', sentence: 'We will visit the science center tomorrow morning.', target: 'tomorrow', hint: 'Ask: WHEN will we visit?', exp: '"tomorrow" tells WHEN the action happens, so it is an Adverb.' },
+    { pos: 'adverb', diff: 'basic', sentence: 'The children played happily in the sunny yard.', target: 'happily', hint: 'It tells HOW the children played.', exp: '"happily" modifies the verb "played", so it is an Adverb.' },
+    { pos: 'adverb', diff: 'basic', sentence: 'She climbed carefully up the tall wooden ladder.', target: 'carefully', hint: 'Look for a word describing the verb "climbed".', exp: '"carefully" describes HOW she climbed, so it is an Adverb.' },
+
+    { pos: 'adverb', diff: 'intermediate', sentence: 'The telescope lens was remarkably clear after cleaning.', target: 'remarkably', hint: 'It modifies the adjective "clear".', exp: '"remarkably" modifies the adjective "clear", so it is an Adverb.' },
+    { pos: 'adverb', diff: 'intermediate', sentence: 'I almost forgot to bring my concert ticket today.', target: 'almost', hint: 'To what extent did the speaker forget?', exp: '"almost" modifies the verb "forgot", so it is an Adverb.' },
+    { pos: 'adverb', diff: 'intermediate', sentence: 'The captain spoke bravely as the wind grew fierce.', target: 'bravely', hint: 'Ask: HOW did the captain speak?', exp: '"bravely" describes HOW the captain spoke, so it is an Adverb.' },
+    { pos: 'adverb', diff: 'intermediate', sentence: 'The train arrived surprisingly early at Platform Four.', target: 'surprisingly', hint: 'It describes the adverb "early"!', exp: '"surprisingly" modifies the adverb "early", so it is an Adverb.' },
+    { pos: 'adverb', diff: 'intermediate', sentence: 'Look everywhere before leaving the classroom behind.', target: 'everywhere', hint: 'Ask: WHERE should you look?', exp: '"everywhere" tells WHERE to look, so it is an Adverb.' },
+
+    { pos: 'adverb', diff: 'advanced', sentence: 'She meticulously reviewed every line of the spacecraft code.', target: 'meticulously', hint: 'It tells HOW she reviewed the code.', exp: '"meticulously" modifies the verb "reviewed", so it is an Adverb.' },
+    { pos: 'adverb', diff: 'advanced', sentence: 'The river gradually carved a deep canyon through stone.', target: 'gradually', hint: 'It describes HOW the river carved.', exp: '"gradually" modifies the verb "carved", so it is an Adverb.' },
+    { pos: 'adverb', diff: 'advanced', sentence: 'Surprisingly, the oldest prototype performed best in tests.', target: 'Surprisingly', hint: 'It modifies the entire sentence idea.', exp: '"Surprisingly" is a sentence Adverb commenting on the clause.' },
+    { pos: 'adverb', diff: 'advanced', sentence: 'The team rarely misses an opportunity to innovate.', target: 'rarely', hint: 'Ask: HOW OFTEN does the team miss?', exp: '"rarely" is an Adverb of frequency modifying "misses".' },
+    { pos: 'adverb', diff: 'advanced', sentence: 'He responded somewhat cautiously to the unusual offer.', target: 'somewhat', hint: 'It modifies the adverb "cautiously"!', exp: '"somewhat" intensifies/modifies "cautiously", so it is an Adverb.' },
+
+    // ---------- PRONOUNS (16) ----------
+    { pos: 'pronoun', diff: 'basic', sentence: 'Elena finished her painting, and she smiled proudly.', target: 'she', hint: 'Which noun does this word replace?', exp: '"she" replaces the noun "Elena", so it is a Pronoun.' },
+    { pos: 'pronoun', diff: 'basic', sentence: 'When the runners arrived, they warmed up together.', target: 'they', hint: 'It stands in for "the runners".', exp: '"they" replaces "the runners", so it is a Pronoun.' },
+    { pos: 'pronoun', diff: 'basic', sentence: 'The coach gave us clear instructions before kickoff.', target: 'us', hint: 'It stands in for a group including the speaker.', exp: '"us" is an object Pronoun replacing names.' },
+    { pos: 'pronoun', diff: 'basic', sentence: 'Is this glowing lantern yours or your sister’s?', target: 'yours', hint: 'It replaces "your lantern".', exp: '"yours" is a possessive Pronoun replacing a noun.' },
+    { pos: 'pronoun', diff: 'basic', sentence: 'We built a tall sandcastle before the tide rose.', target: 'We', hint: 'It acts as the subject replacing people’s names.', exp: '"We" is a subject Pronoun.' },
+    { pos: 'pronoun', diff: 'basic', sentence: 'Jordan dropped the keys, so Mia picked them up.', target: 'them', hint: 'It replaces the plural noun "the keys".', exp: '"them" replaces "the keys", so it is a Pronoun.' },
+
+    { pos: 'pronoun', diff: 'intermediate', sentence: 'The robot repaired itself after the minor bump.', target: 'itself', hint: 'Ends in -self and refers back to "The robot".', exp: '"itself" is a reflexive Pronoun referring to "The robot".' },
+    { pos: 'pronoun', diff: 'intermediate', sentence: 'Someone left a silver notebook on the front bench.', target: 'Someone', hint: 'It stands in for an unknown person.', exp: '"Someone" is an indefinite Pronoun replacing a person’s name.' },
+    { pos: 'pronoun', diff: 'intermediate', sentence: 'The cyclists challenged themselves to climb the steep hill.', target: 'themselves', hint: 'Refers back to "The cyclists".', exp: '"themselves" is a reflexive Pronoun.' },
+    { pos: 'pronoun', diff: 'intermediate', sentence: 'Everything inside the locked chest looked remarkably old.', target: 'Everything', hint: 'It stands in for all the items without naming them.', exp: '"Everything" is an indefinite Pronoun.' },
+    { pos: 'pronoun', diff: 'intermediate', sentence: 'These are the blueprints that won first prize.', target: 'These', hint: 'Here it stands alone as the subject (not before a noun).', exp: '"These" is a demonstrative Pronoun standing in for "these blueprints".' },
+
+    { pos: 'pronoun', diff: 'advanced', sentence: 'The architect who designed this tower won a medal.', target: 'who', hint: 'It connects the clause and replaces "The architect".', exp: '"who" is a relative Pronoun referring to "The architect".' },
+    { pos: 'pronoun', diff: 'advanced', sentence: 'Neither of the experiments produced the expected result.', target: 'Neither', hint: 'It stands in for "neither experiment".', exp: '"Neither" is an indefinite Pronoun used as the subject.' },
+    { pos: 'pronoun', diff: 'advanced', sentence: 'To whom did the director send the final schedule?', target: 'whom', hint: 'It is the object form of "who".', exp: '"whom" is an interrogative/object Pronoun.' },
+    { pos: 'pronoun', diff: 'advanced', sentence: 'Those who practice daily improve faster than others.', target: 'others', hint: 'It replaces "other people".', exp: '"others" is an indefinite Pronoun standing in for other people.' },
+    { pos: 'pronoun', diff: 'advanced', sentence: 'The award belongs to whoever solves the final cipher.', target: 'whoever', hint: 'It stands in for an unspecified person.', exp: '"whoever" is a compound relative/indefinite Pronoun.' }
+  ];
+
+  // =========================================================
+  // 3. STATE & HELPERS
+  // =========================================================
+  const POS_META = {
+    noun:      { label: 'NOUN',      color: 'var(--noun)' },
+    adjective: { label: 'ADJECTIVE', color: 'var(--adj)' },
+    adverb:    { label: 'ADVERB',    color: 'var(--adv)' },
+    pronoun:   { label: 'PRONOUN',   color: 'var(--pro)' }
+  };
+
+  let isTwoPlayer = false;
+  let selectedCat = 'mixed';
+  let selectedDiff = 'all';
+  let roundLength = 12;
+
+  let quizList = [];
+  let qIndex = 0;
+  let currentQ = null;
+  let currentTurn = 0;
+  let answered = false;
+  let usedHint = false;
+  let players = [];
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function newPlayer(name) {
+    return {
+      name,
+      score: 0,
+      streak: 0,
+      bestStreak: 0,
+      correct: 0,
+      attempts: 0,
+      stats: {
+        noun:      { c: 0, t: 0 },
+        adjective: { c: 0, t: 0 },
+        adverb:    { c: 0, t: 0 },
+        pronoun:   { c: 0, t: 0 }
+      }
+    };
+  }
+
+  function buildPool() {
+    let pool = BANK.filter((q) => {
+      const catOk = selectedCat === 'mixed' || q.pos === selectedCat;
+      const diffOk = selectedDiff === 'all' || q.diff === selectedDiff;
+      return catOk && diffOk;
+    });
+    if (pool.length === 0) pool = BANK.slice();
+    const total = isTwoPlayer ? roundLength * 2 : roundLength;
+    let out = [];
+    while (out.length < total) out = out.concat(shuffle(pool));
+    return out.slice(0, total);
+  }
+
+  function escapeRegExp(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function highlightTarget(sentence, target) {
+    const re = new RegExp(`\\b(${escapeRegExp(target)})\\b`);
+    if (re.test(sentence)) {
+      return sentence.replace(re, '<span class="target-hl">$1</span>');
+    }
+    return sentence.replace(target, `<span class="target-hl">${target}</span>`);
+  }
+
+  function updateHUD() {
+    const p1 = players[0];
+    const p2 = players[1];
+    const acc1 = p1.attempts ? Math.round((p1.correct / p1.attempts) * 100) : 0;
+    $('hudP1Name').textContent = p1.name;
+    $('hudP1Score').textContent = p1.score;
+    $('hudP1Stats').textContent = `x${p1.streak} streak • ${acc1}% acc`;
+    $('hudP1').classList.toggle('turn-p1', currentTurn === 0);
+    $('hudP1Turn').classList.toggle('hidden', currentTurn !== 0);
+
+    if (isTwoPlayer && p2) {
+      const acc2 = p2.attempts ? Math.round((p2.correct / p2.attempts) * 100) : 0;
+      $('hudP2').classList.remove('hidden');
+      $('hudP2Name').textContent = p2.name;
+      $('hudP2Score').textContent = p2.score;
+      $('hudP2Stats').textContent = `x${p2.streak} streak • ${acc2}% acc`;
+      $('hudP2').classList.toggle('turn-p2', currentTurn === 1);
+      $('hudP2Turn').classList.toggle('hidden', currentTurn !== 1);
+    } else {
+      $('hudP2').classList.add('hidden');
+    }
+
+    const catLbl = selectedCat === 'mixed' ? 'Mixed' : POS_META[selectedCat].label;
+    const diffLbl = selectedDiff === 'all' ? 'All Levels' : selectedDiff.toUpperCase();
+    $('hudQCount').textContent = `Q ${Math.min(qIndex + 1, quizList.length)} / ${quizList.length}`;
+    $('hudModeLbl').textContent = `${catLbl} • ${diffLbl}`;
+  }
+
+  function startGame() {
+    sfx.init();
+    sfx.click();
+    const n1 = $('inputP1').value.trim() || 'Player 1';
+    const n2 = $('inputP2').value.trim() || 'Player 2';
+    players = [newPlayer(n1)];
+    if (isTwoPlayer) players.push(newPlayer(n2));
+
+    quizList = buildPool();
+    qIndex = 0;
+    currentTurn = 0;
+    answered = false;
+
+    $('setupScreen').classList.add('hidden');
+    $('summaryScreen').classList.add('hidden');
+    $('gameScreen').classList.remove('hidden');
+    $('btnHome').classList.remove('hidden');
+
+    loadQuestion();
+  }
+
+  function loadQuestion() {
+    if (qIndex >= quizList.length) {
+      showSummary();
+      return;
+    }
+    answered = false;
+    usedHint = false;
+    currentQ = quizList[qIndex];
+
+    $('tierBadge').textContent = currentQ.diff.toUpperCase();
+    $('holoWord').textContent = currentQ.target;
+    $('sentenceDisplay').innerHTML = highlightTarget(currentQ.sentence, currentQ.target);
+    $('hintBox').classList.add('hidden');
+    $('btnHint').disabled = false;
+    $('btnHint').textContent = '💡 Need a Hint? (-25 base pts)';
+    $('feedbackBar').classList.add('hidden');
+
+    Array.from($('answerGrid').children).forEach((btn) => {
+      btn.disabled = false;
+      btn.classList.remove('correct', 'wrong', 'dim');
+    });
+
+    updateHUD();
+  }
+
+  function showHint() {
+    if (answered || usedHint) return;
+    usedHint = true;
+    sfx.init();
+    sfx.hint();
+    $('btnHint').disabled = true;
+    $('btnHint').textContent = '💡 Hint Used (+75 base pts)';
+    const hb = $('hintBox');
+    hb.textContent = `Hint: ${currentQ.hint}`;
+    hb.classList.remove('hidden');
+  }
+
+  function selectAnswer(chosenPos) {
+    if (answered) return;
+    answered = true;
+    sfx.init();
+
+    const p = players[currentTurn];
+    const isCorrect = chosenPos === currentQ.pos;
+    p.attempts++;
+    p.stats[currentQ.pos].t++;
+
+    Array.from($('answerGrid').children).forEach((btn) => {
+      btn.disabled = true;
+      const bPos = btn.dataset.pos;
+      if (bPos === currentQ.pos) btn.classList.add('correct');
+      else if (bPos === chosenPos && !isCorrect) btn.classList.add('wrong');
+      else btn.classList.add('dim');
+    });
+
+    const fb = $('feedbackBar');
+    fb.classList.remove('hidden', 'ok', 'bad');
+
+    if (isCorrect) {
+      sfx.correct();
+      p.correct++;
+      p.stats[currentQ.pos].c++;
+      p.streak++;
+      if (p.streak > p.bestStreak) p.bestStreak = p.streak;
+      const base = usedHint ? 75 : 100;
+      const bonus = Math.min(100, (p.streak - 1) * 25);
+      const pts = base + bonus;
+      p.score += pts;
+      fb.classList.add('ok');
+      $('fbTitle').textContent = bonus > 0
+        ? `Correct! +${pts} pts (+${base} base, +${bonus} streak bonus)`
+        : `Correct! +${pts} pts`;
+    } else {
+      sfx.wrong();
+      p.streak = 0;
+      fb.classList.add('bad');
+      $('fbTitle').textContent = `Not quite! "${currentQ.target}" is a ${POS_META[currentQ.pos].label}.`;
+    }
+    $('fbExp').textContent = currentQ.exp;
+    updateHUD();
+  }
+
+  function nextQuestion() {
+    if (!answered) return;
+    sfx.click();
+    qIndex++;
+    if (isTwoPlayer) currentTurn = (currentTurn + 1) % 2;
+    loadQuestion();
+  }
+
+  function showSummary() {
+    sfx.fanfare();
+    $('gameScreen').classList.add('hidden');
+    $('summaryScreen').classList.remove('hidden');
+
+    const grid = $('sumGrid');
+    grid.innerHTML = '';
+
+    if (isTwoPlayer) {
+      const [p1, p2] = players;
+      const tie = p1.score === p2.score;
+      const p1Win = p1.score > p2.score;
+      $('sumTitle').textContent = tie ? "It's a Tie!" : (p1Win ? `${p1.name} Wins!` : `${p2.name} Wins!`);
+      $('sumSub').textContent = 'Great head-to-head match in GrammarPulse Arena!';
+
+      [p1, p2].forEach((p, i) => {
+        const isW = !tie && ((i === 0 && p1Win) || (i === 1 && !p1Win));
+        const acc = p.attempts ? Math.round((p.correct / p.attempts) * 100) : 0;
+        const box = document.createElement('div');
+        box.className = 'sum-box' + (isW ? ' winner' : '');
+        box.innerHTML = `
+          <div style="font-size:1.22rem;font-weight:900;margin-bottom:8px;">${isW ? '👑 ' : ''}${p.name}</div>
+          <div class="sum-line"><span>Final Score</span><b>${p.score} pts</b></div>
+          <div class="sum-line"><span>Correct</span><b>${p.correct} / ${p.attempts}</b></div>
+          <div class="sum-line"><span>Accuracy</span><b>${acc}%</b></div>
+          <div class="sum-line"><span>Best Streak</span><b>x${p.bestStreak}</b></div>`;
+        grid.appendChild(box);
+      });
+    } else {
+      const p = players[0];
+      const acc = p.attempts ? Math.round((p.correct / p.attempts) * 100) : 0;
+      $('sumTitle').textContent = acc >= 85 ? 'Master Grammarian!' : (acc >= 60 ? 'Awesome Practice!' : 'Keep Going!');
+      $('sumSub').textContent = `${p.name} finished ${quizList.length} questions!`;
+      const box = document.createElement('div');
+      box.className = 'sum-box winner';
+      box.style.gridColumn = '1 / -1';
+      box.innerHTML = `
+        <div style="font-size:1.28rem;font-weight:900;margin-bottom:8px;">${p.name}</div>
+        <div class="sum-line"><span>Final Score</span><b>${p.score} pts</b></div>
+        <div class="sum-line"><span>Correct</span><b>${p.correct} / ${p.attempts}</b></div>
+        <div class="sum-line"><span>Accuracy</span><b>${acc}%</b></div>
+        <div class="sum-line"><span>Best Streak</span><b>x${p.bestStreak}</b></div>`;
+      grid.appendChild(box);
+    }
+
+    // Combined accuracy breakdown per Part of Speech
+    const bd = $('breakdownGrid');
+    bd.innerHTML = '';
+    ['noun', 'adjective', 'adverb', 'pronoun'].forEach((pos) => {
+      let c = 0, t = 0;
+      players.forEach((p) => { c += p.stats[pos].c; t += p.stats[pos].t; });
+      const pct = t > 0 ? `${Math.round((c / t) * 100)}%` : '—';
+      const card = document.createElement('div');
+      card.className = 'bd-card';
+      card.style.borderColor = POS_META[pos].color;
+      card.innerHTML = `
+        <div style="font-size:0.74rem;font-weight:900;color:${POS_META[pos].color};">${POS_META[pos].label}</div>
+        <div class="bd-val">${pct}</div>
+        <div class="bd-sub">${c} / ${t} correct</div>`;
+      bd.appendChild(card);
+    });
+  }
+
+  function backToSetup() {
+    sfx.click();
+    $('gameScreen').classList.add('hidden');
+    $('summaryScreen').classList.add('hidden');
+    $('btnHome').classList.add('hidden');
+    $('setupScreen').classList.remove('hidden');
+  }
+
+  // =========================================================
+  // 4. EVENT BINDINGS
+  // =========================================================
+  $('mode1P').onclick = () => {
+    isTwoPlayer = false;
+    $('mode1P').classList.add('active');
+    $('mode2P').classList.remove('active');
+    $('p2NameWrap').classList.add('hidden');
+    sfx.init(); sfx.click();
+  };
+  $('mode2P').onclick = () => {
+    isTwoPlayer = true;
+    $('mode2P').classList.add('active');
+    $('mode1P').classList.remove('active');
+    $('p2NameWrap').classList.remove('hidden');
+    sfx.init(); sfx.click();
+  };
+
+  document.querySelectorAll('#catRow .pill-btn').forEach((btn) => {
+    btn.onclick = () => {
+      selectedCat = btn.dataset.cat;
+      document.querySelectorAll('#catRow .pill-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      sfx.init(); sfx.click();
+    };
+  });
+
+  document.querySelectorAll('#diffRow .pill-btn').forEach((btn) => {
+    btn.onclick = () => {
+      selectedDiff = btn.dataset.diff;
+      document.querySelectorAll('#diffRow .pill-btn').forEach((b) => b.classList.remove('active-adv'));
+      btn.classList.add('active-adv');
+      sfx.init(); sfx.click();
+    };
+  });
+
+  document.querySelectorAll('#lenRow .pill-btn').forEach((btn) => {
+    btn.onclick = () => {
+      roundLength = Number(btn.dataset.len);
+      document.querySelectorAll('#lenRow .pill-btn').forEach((b) => b.classList.remove('active-pro'));
+      btn.classList.add('active-pro');
+      sfx.init(); sfx.click();
+    };
+  });
+
+  Array.from($('answerGrid').children).forEach((btn) => {
+    btn.onclick = () => selectAnswer(btn.dataset.pos);
+  });
+
+  $('btnHint').onclick = showHint;
+  $('btnStart').onclick = startGame;
+  $('btnNext').onclick = nextQuestion;
+  $('btnHome').onclick = backToSetup;
+  $('btnBackSetup').onclick = backToSetup;
+  $('btnPlayAgain').onclick = startGame;
+  $('btnMute').onclick = () => {
+    sfx.muted = !sfx.muted;
+    $('btnMute').textContent = sfx.muted ? '🔇 Muted' : '🔊 Sound';
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if ($('gameScreen').classList.contains('hidden')) return;
+    if (e.target && e.target.tagName === 'INPUT') return;
+    const keyMap = {
+      Digit1: 'noun',      KeyA: 'noun',
+      Digit2: 'adjective', KeyB: 'adjective',
+      Digit3: 'adverb',    KeyC: 'adverb',
+      Digit4: 'pronoun',   KeyD: 'pronoun'
+    };
+    if (keyMap[e.code] && !answered) {
+      selectAnswer(keyMap[e.code]);
+    } else if ((e.code === 'Enter' || e.code === 'Space') && answered) {
+      e.preventDefault();
+      nextQuestion();
+    }
+  });
+})();
+</script>
+</body>
+</html>

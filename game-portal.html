@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050b18">
+  <title>Educational Games Portal | Chumphon Vocational College</title>
+  <style>
+    :root {
+      --bg-dark: #050b18;
+      --bg-panel: rgba(12, 24, 48, 0.78);
+      --card-bg: rgba(15, 31, 61, 0.72);
+      --cyan: #00f0ff;
+      --teal: #00d4aa;
+      --purple: #9d4edd;
+      --gold: #ffbd59;
+      --ink: #e6f1ff;
+      --muted: #93a8c7;
+      --border: rgba(0, 240, 255, 0.25);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, Arial, sans-serif;
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(0, 240, 255, 0.14), transparent 38%),
+        radial-gradient(circle at 85% 15%, rgba(157, 78, 221, 0.18), transparent 40%),
+        radial-gradient(circle at 50% 85%, rgba(0, 212, 170, 0.12), transparent 45%),
+        linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 42px 42px, 42px 42px;
+      background-attachment: fixed;
+      color: var(--ink);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    header {
+      background: rgba(5, 11, 24, 0.88);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      padding: 14px clamp(16px, 4vw, 48px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      border-bottom: 2px solid var(--cyan);
+      box-shadow: 0 4px 25px rgba(0, 240, 255, 0.18);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-mark {
+      width: 58px; height: 58px; flex: 0 0 58px;
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 28px;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.5);
+    }
+    .brand h1 {
+      font-size: clamp(19px, 2.3vw, 26px);
+      line-height: 1.2;
+      background: linear-gradient(90deg, #fff, var(--cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .header-right { text-align: right; color: var(--cyan); font-size: 12px; font-weight: 600; }
+
+    .layout { max-width: 1440px; margin: auto; padding: 24px; }
+
+    .content {
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: 0 12px 45px rgba(0, 0, 0, 0.55), inset 0 0 30px rgba(0, 240, 255, 0.05);
+      padding: clamp(20px, 4vw, 42px);
+      overflow: hidden;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      font-weight: 800;
+    }
+
+    /* Split Hero: Photo Left, Talking Description Right */
+    .welcome-split {
+      display: grid;
+      grid-template-columns: minmax(260px, 380px) 1fr;
+      gap: 32px;
+      align-items: center;
+      background: linear-gradient(135deg, rgba(16, 42, 67, 0.65), rgba(29, 25, 68, 0.65));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: clamp(18px, 3vw, 32px);
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.45);
+    }
+
+    .host-photo-wrap {
+      position: relative;
+      border-radius: 16px;
+      padding: 6px;
+      background: linear-gradient(135deg, var(--cyan), var(--purple), var(--teal));
+      box-shadow: 0 0 28px rgba(0, 240, 255, 0.32);
+    }
+    .host-photo-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 440px;
+      object-fit: cover;
+      border-radius: 12px;
+      background: #081226;
+    }
+    .live-badge {
+      position: absolute;
+      bottom: 16px; left: 16px;
+      background: rgba(5, 11, 24, 0.85);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 7px;
+      backdrop-filter: blur(6px);
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #00ffaa;
+      box-shadow: 0 0 10px #00ffaa;
+      animation: pulse 1.4s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .talk-panel h2 {
+      font-size: clamp(26px, 3.6vw, 40px);
+      line-height: 1.15;
+      margin: 8px 0 16px;
+      background: linear-gradient(90deg, #ffffff, var(--cyan), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .speech-box {
+      background: rgba(5, 11, 24, 0.65);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      border-left: 4px solid var(--cyan);
+      border-radius: 12px;
+      padding: 18px 20px;
+      min-height: 195px;
+      font-size: 15px;
+      color: #dbeafe;
+      box-shadow: inset 0 0 18px rgba(0, 240, 255, 0.08);
+      position: relative;
+    }
+    .cursor {
+      display: inline-block;
+      width: 9px;
+      height: 16px;
+      background: var(--cyan);
+      margin-left: 4px;
+      vertical-align: middle;
+      animation: blink 0.8s steps(2) infinite;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+    .voice-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+      align-items: center;
+    }
+    .voice-status {
+      font-size: 12px;
+      color: var(--teal);
+      margin-left: auto;
+      font-weight: 600;
+    }
+
+    /* Stats */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: 24px auto 0;
+    }
+    .stat {
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(15, 31, 61, 0.65);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      text-align: center;
+    }
+    .stat b { display: block; font-size: 26px; color: var(--cyan); text-shadow: 0 0 12px rgba(0, 240, 255, 0.45); }
+    .stat span { font-size: 12px; color: var(--muted); }
+
+    /* Section Head */
+    .section-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 15px;
+      margin: 38px 0 18px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.22);
+    }
+    .section-head h2 { font-size: 26px; color: #fff; }
+    .section-head p { font-size: 13px; color: var(--muted); }
+
+    /* Game Grid */
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .game-card {
+      background: var(--card-bg);
+      border: 1px solid rgba(0, 240, 255, 0.24);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      min-height: 230px;
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .game-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.08), transparent 60%);
+      pointer-events: none;
+    }
+    .game-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--cyan);
+      box-shadow: 0 12px 30px rgba(0, 240, 255, 0.22);
+    }
+    .card-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .game-number {
+      font-size: 11px;
+      letter-spacing: 1.4px;
+      font-weight: 800;
+      color: var(--cyan);
+      background: rgba(0, 240, 255, 0.12);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 240, 255, 0.3);
+    }
+    .game-icon {
+      width: 44px; height: 44px;
+      display: grid; place-items: center;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(157, 78, 221, 0.25));
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      font-size: 22px;
+    }
+    .game-card h3 { font-size: 17px; color: #fff; line-height: 1.3; margin-top: 4px; }
+    .game-card p { font-size: 13px; color: var(--muted); flex: 1; }
+
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 9px 15px;
+      background: linear-gradient(135deg, var(--cyan), #00b4d8);
+      color: #031021;
+      text-decoration: none;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 13px;
+      transition: filter 0.18s, transform 0.18s;
+    }
+    .btn:hover { filter: brightness(1.12); transform: scale(1.02); }
+    .btn.secondary {
+      background: rgba(15, 31, 61, 0.9);
+      color: var(--cyan);
+      border-color: rgba(0, 240, 255, 0.45);
+    }
+    .btn.purple {
+      background: linear-gradient(135deg, var(--purple), #6c2bd9);
+      color: #fff;
+    }
+
+    .resource-bar {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin: 32px 0 4px;
+    }
+    .resource-bar a {
+      padding: 11px 18px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 13px;
+      background: rgba(15, 31, 61, 0.85);
+      color: var(--cyan);
+      border: 1px solid var(--border);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .resource-bar a:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.25);
+    }
+
+    footer {
+      text-align: center;
+      background: rgba(5, 11, 24, 0.92);
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      padding: 20px;
+      font-size: 12px;
+      margin-top: 20px;
+    }
+    footer strong { color: var(--cyan); }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(2, 6, 16, 0.84);
+      backdrop-filter: blur(8px);
+      padding: 14px;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal.open { display: flex; }
+    .dialog {
+      width: min(600px, 96vw);
+      max-height: 92vh;
+      overflow: auto;
+      background: #0b162c;
+      border: 1px solid var(--cyan);
+      border-radius: 18px;
+      box-shadow: 0 0 45px rgba(0, 240, 255, 0.3);
+    }
+    .dialog-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: rgba(5, 11, 24, 0.9);
+      border-bottom: 1px solid var(--border);
+      color: #fff;
+    }
+    .dialog-head h2 { font-size: 16px; color: var(--cyan); }
+    .xbtn {
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      background: transparent;
+      color: var(--cyan);
+      border-radius: 8px;
+      padding: 2px 10px;
+      font-size: 22px;
+      cursor: pointer;
+    }
+    .game-detail { padding: 26px; }
+    .detail-kicker { font-size: 11px; letter-spacing: 1.6px; color: var(--teal); font-weight: 800; }
+    .game-detail h3 { font-size: 26px; color: #fff; margin: 8px 0 12px; }
+    .game-detail p { color: #cbd5e1; font-size: 14px; }
+    .detail-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 20px 0;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(0, 240, 255, 0.08);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    @media (max-width: 980px) {
+      .welcome-split { grid-template-columns: 1fr; text-align: left; }
+      .host-photo-wrap { max-width: 340px; margin: 0 auto; }
+      .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px) {
+      .header-right { display: none; }
+      .layout { padding: 12px; }
+      .game-grid { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: 1fr; }
+      .voice-status { margin-left: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">🎮</div>
+    <div>
+      <h1>Educational Games Portal</h1>
+      <small>Chumphon Vocational College · Interactive Learning Arcade</small>
+    </div>
+  </div>
+  <div class="header-right">2nd Semester 2026<br>Digital Learning &amp; Games Hub</div>
+</header>
+
+<div class="layout">
+  <main class="content">
+
+    <!-- Split Hero Section -->
+    <section class="welcome-split">
+      <div class="host-photo-wrap">
+        <img src="https://cdn.imagetourls.com/image/B28poN3N.png" alt="Portal Host introducing the Educational Games">
+        <div class="live-badge"><span class="live-dot"></span> AI Voice Guide</div>
+      </div>
+
+      <div class="talk-panel">
+        <div class="eyebrow">Welcome, Learners &amp; Gamers</div>
+        <h2>Play, Challenge Yourself &amp; Master New Skills</h2>
+        <div class="speech-box" aria-live="polite">
+          <span id="typedText"></span><span class="cursor" id="typeCursor"></span>
+        </div>
+        <div class="voice-controls">
+          <button class="btn" type="button" onclick="startTalkingIntro()">🔊 Play / Replay</button>
+          <button class="btn secondary" type="button" onclick="pauseOrResumeSpeech()" id="pauseBtn">⏸ Pause</button>
+          <button class="btn purple" type="button" onclick="stopSpeech()">⏹ Stop Voice</button>
+          <span class="voice-status" id="voiceStatus">Ready to speak</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat"><b id="visitCount">0</b><span>Total portal visits on this browser</span></div>
+      <div class="stat"><b id="todayDate">—</b><span>Current date (automatic)</span></div>
+      <div class="stat"><b>12</b><span>Ready educational games</span></div>
+    </div>
+
+    <!-- Game Directory -->
+    <section id="games">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Choose Your Mission</div>
+          <h2>Game Directory</h2>
+        </div>
+        <p>Select any game to preview or launch right away</p>
+      </div>
+
+      <div class="game-grid" id="gameGrid"></div>
+
+      <div class="resource-bar">
+        <a href="index.html">← Back to Main LMS Portal</a>
+        <a href="subjects.html">📅 Teacher's Schedule</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  <strong>Chumphon Vocational College</strong> · Educational Games Portal · 2nd Semester 2026
+</footer>
+
+<!-- Modal -->
+<div class="modal" id="gameModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" onclick="if(event.target===this)closeGame()">
+  <div class="dialog">
+    <div class="dialog-head">
+      <h2 id="modalTitle">Game Information</h2>
+      <button class="xbtn" type="button" aria-label="Close" onclick="closeGame()">×</button>
+    </div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+  // Longer talking & typing description
+  const introMessage =
+    "Welcome to our futuristic Educational Games Portal! I am excited to guide you through twelve interactive learning games designed to make studying faster, smarter, and way more fun. Instead of only reading lessons on paper, here you can drive delivery taxis through busy city streets, fly an educational chopper across twenty stages, battle vocabulary monsters in LexiRun, test your typing speed in Cybertype, and sharpen your pronunciation and fast-reading skills in Echoduel and Speedread Duel. Whether you are practicing grammar, synonyms, world wonders, or quick decision-making, every game rewards your curiosity, focus, and teamwork. Pick any mission from the Game Directory below, invite a classmate for a two-player challenge, and level up your skills today!";
+
+  let typingTimer = null;
+  let isPaused = false;
+  let currentCharIndex = 0;
+
+  function clearTyping() {
+    if (typingTimer) {
+      clearInterval(typingTimer);
+      typingTimer = null;
+    }
+  }
+
+  function startTalkingIntro() {
+    clearTyping();
+    stopSpeech();
+    isPaused = false;
+    document.getElementById('pauseBtn').textContent = '⏸ Pause';
+
+    const typedEl = document.getElementById('typedText');
+    const statusEl = document.getElementById('voiceStatus');
+    typedEl.textContent = '';
+    currentCharIndex = 0;
+
+    // Start speech synthesis if supported
+    if ('speechSynthesis' in window) {
+      const utterance = new SpeechSynthesisUtterance(introMessage);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.96;
+      utterance.pitch = 1.02;
+
+      utterance.onstart = () => { statusEl.textContent = 'Speaking & typing...'; };
+      utterance.onend = () => { statusEl.textContent = 'Finished speaking'; };
+      utterance.onerror = () => { statusEl.textContent = 'Typing mode (audio unavailable)'; };
+
+      window.speechSynthesis.speak(utterance);
+    } else {
+      statusEl.textContent = 'Typing mode (speech not supported)';
+    }
+
+    // Type text progressively synchronized with natural reading pace
+    typingTimer = setInterval(() => {
+      if (isPaused) return;
+      if (currentCharIndex < introMessage.length) {
+        typedEl.textContent += introMessage.charAt(currentCharIndex);
+        currentCharIndex++;
+      } else {
+        clearTyping();
+      }
+    }, 34);
+  }
+
+  function pauseOrResumeSpeech() {
+    const btn = document.getElementById('pauseBtn');
+    const statusEl = document.getElementById('voiceStatus');
+    if (!isPaused) {
+      isPaused = true;
+      if ('speechSynthesis' in window) window.speechSynthesis.pause();
+      btn.textContent = '▶ Resume';
+      statusEl.textContent = 'Paused';
+    } else {
+      isPaused = false;
+      if ('speechSynthesis' in window) window.speechSynthesis.resume();
+      btn.textContent = '⏸ Pause';
+      statusEl.textContent = 'Speaking & typing...';
+    }
+  }
+
+  function stopSpeech() {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    document.getElementById('voiceStatus').textContent = 'Voice stopped';
+  }
+
+  // Game Directory Data (Ready links: replace href values with your exact URLs/filenames)
+  const games = [
+    {
+      num: 'GAME 01',
+      icon: '🚕',
+      title: 'City Drive Academy: Taxi and Delivery',
+      desc: 'Drive through diverse city streets across challenging stages, complete taxi and delivery missions, earn scores, and unlock new car designs.',
+      link: 'game1.html'
+    },
+    {
+      num: 'GAME 02',
+      icon: '⌨️',
+      title: 'Cybertype: Game Typing Arena',
+      desc: 'Enter the neon typing arena to boost your speed and accuracy under pressure with fast-paced keyboard challenges.',
+      link: 'game2.html'
+    },
+    {
+      num: 'GAME 03',
+      icon: '🎙️',
+      title: 'Echoduel',
+      desc: 'Practice English pronunciation from basic to advanced tiers in 1-player or 2-player duels using your laptop or headset microphone.',
+      link: 'echoduel.html'
+    },
+    {
+      num: 'GAME 04',
+      icon: '🏃',
+      title: 'LexiRun: Odyssey of Words',
+      desc: 'Dash through 10 futuristic stages, dodge monsters and flying saucers, solve English quests, and spend coins on hoverboards, skateboards, and pets.',
+      link: 'game4.html'
+    },
+    {
+      num: 'GAME 05',
+      icon: '🔴',
+      title: 'Red Button Showdown',
+      desc: 'Think fast and buzz in first! A high-energy reflex and trivia battle designed for exciting classroom competitions.',
+      link: 'game5.html'
+    },
+    {
+      num: 'GAME 06',
+      icon: '🚁',
+      title: 'SkyPilot Academy: Edu-Chopper',
+      desc: 'Pilot your helicopter across 20 stages, avoid planes, trucks, and cranes, follow flight instructions, and nail smooth landings.',
+      link: 'game6.html'
+    },
+    {
+      num: 'GAME 07',
+      icon: '📖',
+      title: 'Speedread Duel',
+      desc: 'Boost your reading speed (WPM) and accuracy across 10 story categories in solo or head-to-head microphone reading battles.',
+      link: 'speedread_duel.html'
+    },
+    {
+      num: 'GAME 08',
+      icon: '🧟',
+      title: 'Star Drop: Zombie Outbreak',
+      desc: 'Survive the outbreak by answering quickly and making smart strategic choices before the countdown runs out.',
+      link: 'game8.html'
+    },
+    {
+      num: 'GAME 09',
+      icon: '🔤',
+      title: 'Synonym Showdown',
+      desc: 'Expand your English vocabulary by matching words with their closest synonyms in fast-paced showdown rounds.',
+      link: 'game9.html'
+    },
+    {
+      num: 'GAME 10',
+      icon: '🏛️',
+      title: 'Wonders of the World',
+      desc: 'Explore iconic global landmarks like the Acropolis through interactive visual puzzles and geography challenges.',
+      link: 'game10.html'
+    },
+    {
+      num: 'GAME 11',
+      icon: '⚡',
+      title: 'Grammar Pulse Arena',
+      desc: 'Stay sharp and keep your pulse steady as you conquer interactive grammar questions across rising difficulty levels.',
+      link: 'game11.html'
+    },
+    {
+      num: 'GAME 12',
+      icon: '🏃‍♂️',
+      title: 'Verb Action Arena',
+      desc: 'Watch lively action animations and choose the right verb completion across basic to advanced categories in 1- or 2-player mode.',
+      link: 'game12.html'
+    }
+  ];
+
+  // Render Game Cards
+  const grid = document.getElementById('gameGrid');
+  grid.innerHTML = games.map((g, i) => `
+    <article class="game-card">
+      <div class="card-top">
+        <span class="game-number">${g.num}</span>
+        <div class="game-icon" aria-hidden="true">${g.icon}</div>
+      </div>
+      <h3>${g.title}</h3>
+      <p>${g.desc}</p>
+      <div class="card-actions">
+        <a class="btn" href="${g.link}" target="_blank" rel="noopener">Play Game →</a>
+        <button class="btn secondary" type="button" onclick="openGame(${i})">Details</button>
+      </div>
+    </article>
+  `).join('');
+
+  // Modal functions
+  function openGame(index) {
+    const g = games[index];
+    if (!g) return;
+    document.getElementById('modalTitle').textContent = `${g.num} · ${g.title}`;
+    document.getElementById('modalContent').innerHTML = `
+      <div class="game-detail">
+        <div class="detail-kicker">CHUMPHON VOCATIONAL COLLEGE · GAME DIRECTORY</div>
+        <h3>${g.icon} ${g.title}</h3>
+        <p>${g.desc}</p>
+        <div class="detail-meta">
+          <span>Category: Educational Game</span>
+          <span>Target: Ready to launch</span>
+        </div>
+        <div class="card-actions">
+          <a class="btn" href="${g.link}" target="_blank" rel="noopener">Launch ${g.title} →</a>
+          <button class="btn secondary" type="button" onclick="closeGame()">Close</button>
+        </div>
+      </div>`;
+    document.getElementById('gameModal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeGame() {
+    document.getElementById('gameModal').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') closeGame(); });
+
+  // Visit counter & date
+  const visitKey = 'cvc_games_portal_visits_v1';
+  try {
+    const visits = Number(localStorage.getItem(visitKey) || 0) + 1;
+    localStorage.setItem(visitKey, String(visits));
+    document.getElementById('visitCount').textContent = visits;
+  } catch (e) {
+    document.getElementById('visitCount').textContent = '—';
+  }
+  document.getElementById('todayDate').textContent = new Date().toLocaleDateString(undefined, {
+    year: 'numeric', month: 'long', day: 'numeric'
+  });
+
+  // Auto-start typing on page load (browsers may require clicking "Play / Replay" for audio)
+  window.addEventListener('DOMContentLoaded', () => {
+    startTalkingIntro();
+  });
+</script>
+</body>
+</html>

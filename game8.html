@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Star Drop: Zombie Outbreak 3D</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-night: #050814;
+            --neon-cyan: #00f0ff;
+            --neon-green: #22ff66;
+            --neon-crimson: #ff2a55;
+            --neon-gold: #fbbf24;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-night);
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+            touch-action: none;
+            user-select: none;
+        }
+
+        .font-display { font-family: 'Orbitron', sans-serif; }
+        .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+        #game-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        #popup-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 8;
+            overflow: hidden;
+        }
+
+        .float-popup {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 800;
+            white-space: nowrap;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+            animation: floatUp 0.9s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; margin-top: 0; transform: translate(-50%, -50%) scale(0.9); }
+            25% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+            100% { opacity: 0; margin-top: -64px; transform: translate(-50%, -50%) scale(0.95); }
+        }
+
+        .glass {
+            background: rgba(9, 14, 32, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 240, 255, 0.24);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+        }
+
+        @keyframes sirenFlash {
+            0%, 100% { background: rgba(220, 38, 38, 0.08); opacity: 0.45; }
+            50% { background: rgba(220, 38, 38, 0.36); opacity: 1; }
+        }
+        .siren-overlay {
+            animation: sirenFlash 0.45s ease-in-out infinite;
+        }
+
+        .touch-btn {
+            background: rgba(15, 23, 42, 0.74);
+            border: 2px solid rgba(0, 240, 255, 0.45);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            transition: transform 0.08s ease, background 0.08s ease, border-color 0.08s ease;
+        }
+        .touch-btn:active, .touch-btn.pressed {
+            transform: scale(0.92);
+            background: rgba(0, 240, 255, 0.3);
+            border-color: #00f0ff;
+        }
+        .touch-btn-fire {
+            background: rgba(127, 29, 29, 0.78);
+            border-color: rgba(255, 42, 85, 0.8);
+            box-shadow: 0 0 24px rgba(255, 42, 85, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        }
+        .touch-btn-fire:active, .touch-btn-fire.pressed {
+            background: rgba(255, 42, 85, 0.6);
+            border-color: #ff6b8b;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 18px rgba(0, 240, 255, 0.45); }
+            50% { box-shadow: 0 0 34px rgba(0, 240, 255, 0.85); }
+        }
+        .btn-start-glow {
+            animation: pulseGlow 2s ease-in-out infinite;
+        }
+
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 25;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Three.js 3D Viewport -->
+    <div id="game-container"></div>
+
+    <!-- Floating 3D-Projected Score Popups -->
+    <div id="popup-layer"></div>
+
+    <!-- Victory Confetti Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Flashing Warning Siren Overlay (Boss Incoming) -->
+    <div id="siren-overlay" class="hidden fixed inset-0 z-20 pointer-events-none siren-overlay flex items-center justify-center">
+        <div class="text-center px-6 py-4 rounded-2xl bg-slate-950/85 border-2 border-red-500 shadow-[0_0_50px_rgba(255,42,85,0.75)]">
+            <p class="font-mono-code text-xs sm:text-sm tracking-[0.35em] text-red-400 uppercase mb-1">⚠ Alert ⚠</p>
+            <h2 id="siren-boss-name" class="font-display font-black text-2xl sm:text-5xl text-white tracking-wider">
+                BOSS INCOMING!
+            </h2>
+        </div>
+    </div>
+
+    <!-- Stage Clear Overlay -->
+    <div id="stage-clear-overlay" class="hidden fixed inset-0 z-20 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-[3px]">
+        <div class="glass rounded-3xl p-7 sm:p-9 max-w-md w-full text-center border-2 border-emerald-400/60">
+            <p class="font-mono-code text-xs tracking-[0.3em] text-emerald-400 uppercase mb-2">Sector Cleared</p>
+            <h2 id="stage-clear-title" class="font-display font-black text-2xl sm:text-4xl text-white mb-2">STAGE 1 CLEAR!</h2>
+            <p id="stage-clear-sub" class="text-sm text-slate-300 mb-5">Preparing orbital jump to Stage 2...</p>
+            <div class="bg-slate-900/80 rounded-2xl p-3 border border-amber-400/30 mb-5 font-mono-code text-sm">
+                STAGE BONUS: <span class="text-amber-300 font-bold" id="stage-clear-bonus">+500 PTS</span>
+            </div>
+            <button id="next-stage-btn" type="button" class="w-full py-3.5 rounded-2xl font-display font-black text-sm sm:text-base tracking-wider uppercase text-slate-950 bg-gradient-to-r from-cyan-300 to-emerald-400 hover:brightness-110 transition cursor-pointer">
+                Beam to Next Stage →
+            </button>
+        </div>
+    </div>
+
+    <!-- Top HUD -->
+    <div id="hud" class="hidden fixed top-0 left-0 right-0 z-10 p-3 sm:p-4 pointer-events-none">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-start justify-between gap-2 sm:gap-3">
+            <!-- Left: Soldier HP, Lives & Stage -->
+            <div class="glass rounded-2xl px-3.5 py-2.5 min-w-[200px] sm:min-w-[265px]">
+                <div class="flex items-center justify-between text-[10px] sm:text-xs font-mono-code mb-1">
+                    <span class="text-cyan-300 font-bold uppercase tracking-wider">Soldier HP</span>
+                    <span id="hud-hp-text" class="text-white font-bold">100 / 100</span>
+                </div>
+                <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-cyan-500/30">
+                    <div id="hud-hp-bar" class="h-full w-full bg-gradient-to-r from-cyan-400 to-emerald-400 rounded-full transition-[width] duration-150"></div>
+                </div>
+                <div class="flex items-center justify-between mt-2 text-xs font-mono-code">
+                    <div id="hud-lives" class="flex items-center gap-1 tracking-tight" aria-label="Lives">
+                        ❤️❤️❤️
+                    </div>
+                    <span class="text-slate-300 text-[10px] sm:text-[11px]">LEFT: <strong id="hud-remaining" class="text-emerald-400">8</strong></span>
+                </div>
+                <div class="mt-1 pt-1 border-t border-white/10 flex items-center justify-between text-[10px] font-mono-code">
+                    <span class="text-amber-300 font-bold" id="hud-stage">STAGE 1/10</span>
+                    <span class="text-slate-200 truncate max-w-[140px]" id="hud-location">Ruined City</span>
+                </div>
+            </div>
+
+            <!-- Right: Score, Pause, Mute -->
+            <div class="flex items-center gap-2 pointer-events-auto">
+                <div class="glass rounded-2xl px-4 py-2 text-right">
+                    <p class="text-[10px] font-mono-code uppercase tracking-widest text-slate-400 leading-none">Score</p>
+                    <p id="hud-score" class="font-display font-black text-xl sm:text-2xl text-amber-300 leading-tight">0</p>
+                </div>
+                <button id="pause-btn" type="button" class="glass rounded-2xl px-3 py-3 text-xs font-mono-code font-bold text-amber-300 hover:bg-amber-500/20 transition cursor-pointer">
+                    PAUSE
+                </button>
+                <button id="mute-btn" type="button" class="glass rounded-2xl px-3 py-3 text-xs font-mono-code font-bold text-cyan-300 hover:bg-cyan-500/20 transition cursor-pointer">
+                    SFX: ON
+                </button>
+            </div>
+        </div>
+
+        <!-- Big Boss Health Bar -->
+        <div id="boss-hud" class="hidden max-w-2xl mx-auto mt-3">
+            <div class="glass rounded-2xl px-4 py-2.5 border-2 border-red-500/75 shadow-[0_0_28px_rgba(255,42,85,0.45)]">
+                <div class="flex items-center justify-between text-xs font-display font-bold tracking-wider mb-1">
+                    <span id="boss-name-label" class="text-rose-400">☠ STAGE BOSS</span>
+                    <span id="boss-hp-text" class="font-mono-code text-white">500 / 500</span>
+                </div>
+                <div class="w-full h-4 bg-slate-950 rounded-full overflow-hidden border border-red-500/40">
+                    <div id="boss-hp-bar" class="h-full w-full bg-gradient-to-r from-red-600 via-rose-500 to-amber-400 rounded-full transition-[width] duration-100"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+        <div class="glass rounded-3xl p-7 max-w-sm w-full text-center border border-amber-400/45">
+            <h2 class="font-display font-black text-3xl text-amber-300 mb-2">PAUSED</h2>
+            <p class="text-xs font-mono-code text-slate-300 mb-6">Mission on hold. Ready to resume?</p>
+            <button id="resume-btn" type="button" class="w-full py-3.5 rounded-2xl font-display font-black text-sm uppercase tracking-wider text-slate-950 bg-gradient-to-r from-cyan-300 to-emerald-400 hover:brightness-110 transition cursor-pointer">
+                Resume Mission
+            </button>
+        </div>
+    </div>
+
+    <!-- On-Screen Touch / Mobile Controls -->
+    <div id="touch-controls" class="hidden fixed bottom-4 left-4 right-4 z-10 flex items-end justify-between pointer-events-none">
+        <div class="flex items-center gap-3 pointer-events-auto">
+            <button id="btn-left" type="button" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-cyan-300 text-2xl font-bold" aria-label="Move Left">◀</button>
+            <button id="btn-right" type="button" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-cyan-300 text-2xl font-bold" aria-label="Move Right">▶</button>
+        </div>
+        <div class="flex items-center gap-3 pointer-events-auto">
+            <button id="btn-jump" type="button" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex flex-col items-center justify-center text-emerald-300 font-display font-bold text-[10px]" aria-label="Jump">
+                <span class="text-lg leading-none">▲</span>
+                <span>JUMP</span>
+            </button>
+            <button id="btn-fire" type="button" class="touch-btn touch-btn-fire w-16 h-16 sm:w-20 sm:h-20 rounded-full flex flex-col items-center justify-center text-white font-display font-black text-xs tracking-wider" aria-label="Fire">
+                <span>FIRE</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         START SCREEN
+         ========================================================= -->
+    <div id="title-screen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-[3px]">
+        <div class="glass rounded-3xl p-6 sm:p-10 max-w-lg w-full text-center border border-cyan-400/40">
+            <span class="inline-block px-3 py-1 rounded-full text-[11px] font-mono-code uppercase tracking-widest bg-cyan-500/15 text-cyan-300 border border-cyan-400/35 mb-3">
+                3D 10-Stage Action Shooter
+            </span>
+            <h1 class="font-display font-black text-3xl sm:text-5xl tracking-wider bg-clip-text text-transparent bg-gradient-to-r from-cyan-300 via-white to-rose-400 leading-tight mb-1">
+                STAR DROP
+            </h1>
+            <p class="font-display font-bold text-sm sm:text-base tracking-[0.26em] text-rose-400 uppercase mb-4">
+                Zombie Outbreak 3D
+            </p>
+            <p class="text-slate-300 text-xs sm:text-sm leading-relaxed mb-5">
+                Beam down across <span class="text-cyan-300 font-semibold">10 unique 3D worlds</span> from the Ruined City to the Omega Core. Fight stage-specific zombies, grab <span class="text-emerald-300 font-semibold">Health</span> & <span class="text-pink-300 font-semibold">Live Potions</span>, and defeat the <span class="text-rose-400 font-semibold">Omega Overlord</span>!
+            </p>
+
+            <div class="grid grid-cols-2 gap-2.5 mb-6 text-[11px] font-mono-code">
+                <div class="bg-slate-900/75 rounded-xl p-2.5 border border-emerald-400/30">
+                    <span class="text-emerald-400 font-bold">✚ HEALTH POTION</span>
+                    <div class="text-slate-300 text-[10px]">Restores +35 HP</div>
+                </div>
+                <div class="bg-slate-900/75 rounded-xl p-2.5 border border-pink-400/30">
+                    <span class="text-pink-300 font-bold">♥ LIVE POTION</span>
+                    <div class="text-slate-300 text-[10px]">Grants +1 Life (Max 5)</div>
+                </div>
+            </div>
+
+            <button id="start-btn" type="button" class="btn-start-glow w-full py-4 rounded-2xl font-display font-black text-base sm:text-lg tracking-wider uppercase text-slate-950 bg-gradient-to-r from-cyan-300 via-sky-300 to-emerald-300 hover:brightness-110 transition cursor-pointer">
+                Launch Stage 1 Drop
+            </button>
+            <p class="text-[11px] font-mono-code text-slate-400 mt-4">
+                Move: A/D or ◀/▶ • Jump: W/▲ • Fire: Space / Click
+            </p>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         VICTORY SCREEN
+         ========================================================= -->
+    <div id="victory-screen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+        <div class="glass rounded-3xl p-7 sm:p-10 max-w-md w-full text-center border-2 border-emerald-400/65 shadow-[0_0_50px_rgba(16,185,129,0.35)]">
+            <span class="inline-block px-3 py-1 rounded-full text-[11px] font-mono-code uppercase tracking-widest bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 mb-3">
+                All 10 Stages Cleared
+            </span>
+            <h2 class="font-display font-black text-3xl sm:text-4xl text-white mb-2">VICTORY!</h2>
+            <p class="text-slate-300 text-sm mb-6">
+                The Omega Overlord has fallen and humanity is saved!
+            </p>
+            <div class="bg-slate-900/80 rounded-2xl p-4 border border-amber-400/35 mb-6">
+                <p class="text-[11px] font-mono-code uppercase tracking-widest text-slate-400">Final Score</p>
+                <p id="victory-score" class="font-display font-black text-4xl text-amber-300 mt-1">0</p>
+            </div>
+            <button id="victory-replay-btn" type="button" class="w-full py-4 rounded-2xl font-display font-black text-base tracking-wider uppercase text-slate-950 bg-gradient-to-r from-amber-300 to-emerald-400 hover:brightness-110 transition cursor-pointer">
+                Play Again
+            </button>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         GAME OVER SCREEN
+         ========================================================= -->
+    <div id="gameover-screen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div class="glass rounded-3xl p-7 sm:p-10 max-w-md w-full text-center border-2 border-rose-500/65 shadow-[0_0_50px_rgba(255,42,85,0.35)]">
+            <span class="inline-block px-3 py-1 rounded-full text-[11px] font-mono-code uppercase tracking-widest bg-rose-500/20 text-rose-300 border border-rose-400/40 mb-3">
+                All Lives Lost
+            </span>
+            <h2 class="font-display font-black text-3xl sm:text-4xl text-rose-400 mb-2">GAME OVER</h2>
+            <p id="gameover-stage" class="text-slate-300 text-sm mb-5">Reached Stage 1: Ruined City</p>
+            <div class="bg-slate-900/80 rounded-2xl p-4 border border-white/15 mb-6">
+                <p class="text-[11px] font-mono-code uppercase tracking-widest text-slate-400">Final Score</p>
+                <p id="gameover-score" class="font-display font-black text-4xl text-amber-300 mt-1">0</p>
+            </div>
+            <button id="gameover-replay-btn" type="button" class="w-full py-4 rounded-2xl font-display font-black text-base tracking-wider uppercase text-white bg-gradient-to-r from-rose-500 to-amber-500 hover:brightness-110 transition cursor-pointer">
+                Restart from Stage 1
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. 10-STAGE CONFIGURATION (Unique Worlds, Zombies, Bosses)
+           ========================================================= */
+        const ARENA_HALF_W = 14.5;
+        const GRAVITY_DEFAULT = 28;
+
+        const STAGES = [
+            {
+                id: 1, name: "Ruined City", theme: "city",
+                sky: 0x070a1c, fog: 0x0d122e, ground: 0x161b2e, accent: 0x00f0ff, light: 0x8ec5ff,
+                gravity: 28, waveCount: 7,
+                zombies: [{ name: "Walker", color: 0x22cc66, scale: 1.0, hp: 35, speed: 3.1, pts: 100, dmg: 10 }],
+                boss: { name: "CITY CRUSHER", color: 0x991b1b, accent: 0x22ff66, scale: 2.0, hp: 360, speed: 2.8, pts: 1000 }
+            },
+            {
+                id: 2, name: "Desert Outpost", theme: "desert",
+                sky: 0x3b2214, fog: 0x5c341d, ground: 0xb07c45, accent: 0xfbbf24, light: 0xffd28f,
+                gravity: 28, waveCount: 8,
+                zombies: [
+                    { name: "Walker", color: 0x65a30d, scale: 1.0, hp: 40, speed: 3.3, pts: 100, dmg: 10 },
+                    { name: "Sand Runner", color: 0xeab308, scale: 0.9, hp: 30, speed: 5.2, pts: 150, dmg: 10 }
+                ],
+                boss: { name: "DUNE WARLORD", color: 0x92400e, accent: 0xfbbf24, scale: 2.1, hp: 460, speed: 3.3, pts: 1200 }
+            },
+            {
+                id: 3, name: "Arctic Base", theme: "arctic",
+                sky: 0x0c2438, fog: 0x1e3f5a, ground: 0xb8dff5, accent: 0x38bdf8, light: 0xdff4ff,
+                gravity: 28, waveCount: 9,
+                zombies: [
+                    { name: "Frost Zombie", color: 0x38bdf8, scale: 1.05, hp: 55, speed: 3.4, pts: 150, dmg: 12 },
+                    { name: "Ice Runner", color: 0x7dd3fc, scale: 0.92, hp: 35, speed: 5.4, pts: 175, dmg: 11 }
+                ],
+                boss: { name: "GLACIER BEHEMOTH", color: 0x0369a1, accent: 0x7dd3fc, scale: 2.2, hp: 560, speed: 3.2, pts: 1400 }
+            },
+            {
+                id: 4, name: "Toxic Swamp", theme: "swamp",
+                sky: 0x0d1f12, fog: 0x18331e, ground: 0x1f3620, accent: 0x4ade80, light: 0x86efac,
+                gravity: 28, waveCount: 10,
+                zombies: [
+                    { name: "Acid Spitter", color: 0x4ade80, scale: 1.02, hp: 55, speed: 3.5, pts: 175, dmg: 13 },
+                    { name: "Swamp Brute", color: 0x166534, scale: 1.25, hp: 100, speed: 2.5, pts: 250, dmg: 16 }
+                ],
+                boss: { name: "VENOM HYDRA", color: 0x14532d, accent: 0xa3e635, scale: 2.25, hp: 660, speed: 3.4, pts: 1600 }
+            },
+            {
+                id: 5, name: "Volcanic Crater", theme: "volcano",
+                sky: 0x240907, fog: 0x3d120c, ground: 0x1c1917, accent: 0xf97316, light: 0xfdba74,
+                gravity: 28, waveCount: 10,
+                zombies: [
+                    { name: "Lava Golem", color: 0xea580c, scale: 1.22, hp: 95, speed: 2.8, pts: 225, dmg: 15 },
+                    { name: "Ember Runner", color: 0xf59e0b, scale: 0.9, hp: 42, speed: 5.8, pts: 190, dmg: 12 }
+                ],
+                boss: { name: "MAGMA COLOSSUS", color: 0x7c2d12, accent: 0xfb923c, scale: 2.3, hp: 780, speed: 3.3, pts: 1800 }
+            },
+            {
+                id: 6, name: "Cyber Highway", theme: "cyber",
+                sky: 0x090418, fog: 0x1a0b33, ground: 0x0f0f24, accent: 0xe879f9, light: 0x00f0ff,
+                gravity: 28, waveCount: 11,
+                zombies: [
+                    { name: "Cyber Bot", color: 0xa855f7, scale: 1.08, hp: 75, speed: 4.1, pts: 225, dmg: 14 },
+                    { name: "Neon Runner", color: 0xf472b6, scale: 0.92, hp: 45, speed: 6.1, pts: 200, dmg: 13 }
+                ],
+                boss: { name: "MECHA OVERDRIVE", color: 0x581c87, accent: 0x00f0ff, scale: 2.3, hp: 900, speed: 3.8, pts: 2000 }
+            },
+            {
+                id: 7, name: "Jungle Temple", theme: "temple",
+                sky: 0x102116, fog: 0x1e3824, ground: 0x2d3b22, accent: 0xfacc15, light: 0xfef08a,
+                gravity: 28, waveCount: 12,
+                zombies: [
+                    { name: "Temple Guardian", color: 0xca8a04, scale: 1.18, hp: 95, speed: 3.5, pts: 250, dmg: 15 },
+                    { name: "Vine Spitter", color: 0x22c55e, scale: 1.0, hp: 65, speed: 4.5, pts: 210, dmg: 13 }
+                ],
+                boss: { name: "ANCIENT IDOL", color: 0x713f12, accent: 0x4ade80, scale: 2.35, hp: 1020, speed: 3.6, pts: 2200 }
+            },
+            {
+                id: 8, name: "Lunar Colony", theme: "lunar",
+                sky: 0x02030a, fog: 0x070a18, ground: 0x52525b, accent: 0x67e8f9, light: 0xe2e8f0,
+                gravity: 16.5, waveCount: 12,
+                zombies: [
+                    { name: "Alien Undead", color: 0x2dd4bf, scale: 1.06, hp: 85, speed: 4.2, pts: 275, dmg: 15 },
+                    { name: "Crater Brute", color: 0x475569, scale: 1.28, hp: 130, speed: 3.1, pts: 325, dmg: 18 }
+                ],
+                boss: { name: "LUNAR WARDEN", color: 0x1e293b, accent: 0x22d3ee, scale: 2.4, hp: 1150, speed: 3.9, pts: 2500 }
+            },
+            {
+                id: 9, name: "Sky Fortress", theme: "sky",
+                sky: 0x1a365d, fog: 0x2c5282, ground: 0x94a3b8, accent: 0xfde047, light: 0xffffff,
+                gravity: 25, waveCount: 13,
+                zombies: [
+                    { name: "Sky Brute", color: 0x6366f1, scale: 1.2, hp: 110, speed: 3.8, pts: 300, dmg: 17 },
+                    { name: "Aero Cyber Bot", color: 0x38bdf8, scale: 1.02, hp: 85, speed: 5.5, pts: 280, dmg: 15 }
+                ],
+                boss: { name: "SKY TYRANT", color: 0x312e81, accent: 0xfde047, scale: 2.45, hp: 1280, speed: 4.1, pts: 2800 }
+            },
+            {
+                id: 10, name: "Omega Core", theme: "omega",
+                sky: 0x140208, fog: 0x290410, ground: 0x180b12, accent: 0xff2a55, light: 0xff6b8b,
+                gravity: 28, waveCount: 14,
+                zombies: [
+                    { name: "Omega Titan", color: 0xe11d48, scale: 1.32, hp: 140, speed: 3.6, pts: 350, dmg: 19 },
+                    { name: "Void Alien", color: 0xc026d3, scale: 1.08, hp: 95, speed: 5.6, pts: 320, dmg: 16 }
+                ],
+                boss: { name: "OMEGA OVERLORD", color: 0x881337, accent: 0xfbbf24, scale: 2.7, hp: 1650, speed: 4.3, pts: 5000 }
+            }
+        ];
+
+        /* =========================================================
+           2. WEB AUDIO API SYNTHESIZED SFX ENGINE
+           ========================================================= */
+        const SFX = {
+            ctx: null,
+            enabled: true,
+            init() {
+                if (!this.ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) this.ctx = new AC();
+                }
+                if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+            },
+            tone(freq, type = "sine", dur = 0.12, vol = 0.12, slideTo = null) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now);
+                    if (slideTo !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
+                    gain.gain.setValueAtTime(vol, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + dur);
+                } catch (e) {}
+            },
+            beamHum() {
+                this.tone(110, "sine", 1.15, 0.12, 220);
+                this.tone(165, "triangle", 1.05, 0.06, 330);
+            },
+            laser() { this.tone(860, "sawtooth", 0.09, 0.08, 220); },
+            splat() { this.tone(190, "square", 0.11, 0.08, 55); },
+            explosion() { this.tone(120, "sawtooth", 0.38, 0.18, 28); },
+            hitPlayer() { this.tone(140, "sawtooth", 0.18, 0.14, 45); },
+            jump() { this.tone(240, "sine", 0.12, 0.08, 520); },
+            potion() {
+                this.tone(587.33, "sine", 0.12, 0.13);
+                setTimeout(() => this.tone(880, "triangle", 0.2, 0.15), 75);
+            },
+            siren() {
+                this.tone(420, "sawtooth", 0.35, 0.12, 740);
+                setTimeout(() => this.tone(740, "sawtooth", 0.35, 0.12, 420), 340);
+            },
+            bossRoar() { this.tone(105, "sawtooth", 0.45, 0.18, 42); },
+            victory() {
+                [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => setTimeout(() => this.tone(n, "triangle", 0.3, 0.15), i * 110));
+            }
+        };
+
+        /* =========================================================
+           3. THREE.JS SCENE SETUP
+           ========================================================= */
+        const container = document.getElementById("game-container");
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x070a1c);
+        scene.fog = new THREE.FogExp2(0x0d122e, 0.022);
+
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 140);
+        camera.position.set(0, 5.2, 18.5);
+        camera.lookAt(0, 2.2, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        container.appendChild(renderer.domElement);
+
+        // Lighting
+        const hemiLight = new THREE.HemisphereLight(0x8ec5ff, 0x0b1026, 0.85);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+        dirLight.position.set(8, 18, 10);
+        dirLight.castShadow = true;
+        scene.add(dirLight);
+
+        const accentLight = new THREE.PointLight(0x00f0ff, 2.2, 30);
+        accentLight.position.set(0, 6, 4);
+        scene.add(accentLight);
+
+        // Environment group cleared/rebuilt per stage
+        const envGroup = new THREE.Group();
+        scene.add(envGroup);
+
+        // Persistent Starfield
+        const starGeo = new THREE.BufferGeometry();
+        const starPositions = new Float32Array(180 * 3);
+        for (let i = 0; i < 180; i++) {
+            starPositions[i * 3] = (Math.random() - 0.5) * 90;
+            starPositions[i * 3 + 1] = 6 + Math.random() * 30;
+            starPositions[i * 3 + 2] = -25 - Math.random() * 35;
+        }
+        starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+        const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.25, transparent: true, opacity: 0.8 });
+        scene.add(new THREE.Points(starGeo, starMat));
+
+        /* =========================================================
+           4. 3D MESH BUILDERS (Spaceship, Soldier, Zombies, Boss, Potions)
+           ========================================================= */
+        function buildSpaceship() {
+            const g = new THREE.Group();
+            const hull = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.4, 2.6, 0.65, 20),
+                new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.25 })
+            );
+            hull.scale.set(1.2, 1, 0.9);
+            g.add(hull);
+
+            const dome = new THREE.Mesh(
+                new THREE.SphereGeometry(1.1, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+                new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x0088aa, emissiveIntensity: 0.7, transparent: true, opacity: 0.82 })
+            );
+            dome.position.y = 0.25;
+            g.add(dome);
+
+            const rimMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+            for (let i = 0; i < 8; i++) {
+                const a = (i / 8) * Math.PI * 2;
+                const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), rimMat);
+                bulb.position.set(Math.cos(a) * 2.5, -0.05, Math.sin(a) * 1.9);
+                g.add(bulb);
+            }
+
+            // Pulsing Tractor Beam Cone
+            const beam = new THREE.Mesh(
+                new THREE.ConeGeometry(2.2, 9.5, 20, 1, true),
+                new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false })
+            );
+            beam.position.y = -4.9;
+            g.add(beam);
+            g.userData.beam = beam;
+            return g;
+        }
+
+        function buildSoldier() {
+            const g = new THREE.Group();
+            const armorMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.4, roughness: 0.35 });
+            const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.0, 0.55), armorMat);
+            torso.position.y = 1.2;
+            g.add(torso);
+
+            const legL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.7, 0.32), darkMat);
+            legL.position.set(-0.22, 0.35, 0);
+            const legR = legL.clone();
+            legR.position.x = 0.22;
+            g.add(legL, legR);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 14), new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.3 }));
+            head.position.y = 2.02;
+            g.add(head);
+
+            const visor = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.18, 0.24), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
+            visor.position.set(0.22, 2.02, 0);
+            g.add(visor);
+
+            // Plasma Rifle
+            const gun = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.2, 0.18), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.7 }));
+            gun.position.set(0.68, 1.28, 0.22);
+            g.add(gun);
+
+            const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.16), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
+            muzzle.position.set(1.24, 1.28, 0.22);
+            g.add(muzzle);
+
+            g.userData = { legL, legR };
+            return g;
+        }
+
+        function buildZombieMesh(color, scale, isBoss = false, accentColor = 0xff2a55) {
+            const g = new THREE.Group();
+            const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: isBoss ? 0.35 : 0.1 });
+            const eyeMat = new THREE.MeshBasicMaterial({ color: isBoss ? 0xfde047 : 0xff2a55 });
+
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.05, 0.58), bodyMat);
+            torso.position.y = 1.18;
+            g.add(torso);
+
+            const legL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.68, 0.34), bodyMat);
+            legL.position.set(-0.22, 0.34, 0);
+            const legR = legL.clone();
+            legR.position.x = 0.22;
+            g.add(legL, legR);
+
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.58), bodyMat);
+            head.position.y = 2.02;
+            g.add(head);
+
+            const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.08), eyeMat);
+            eyeL.position.set(-0.14, 2.06, 0.29);
+            const eyeR = eyeL.clone();
+            eyeR.position.x = 0.14;
+            g.add(eyeL, eyeR);
+
+            if (isBoss) {
+                const padMat = new THREE.MeshStandardMaterial({ color: accentColor, emissive: accentColor, emissiveIntensity: 0.45 });
+                const padL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.48, 0.68), padMat);
+                padL.position.set(-0.62, 1.55, 0);
+                const padR = padL.clone();
+                padR.position.x = 0.62;
+                g.add(padL, padR);
+
+                const crown = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.5, 4), padMat);
+                crown.position.y = 2.55;
+                g.add(crown);
+            }
+
+            g.scale.setScalar(scale);
+            g.userData = { legL, legR, bodyMat };
+            return g;
+        }
+
+        function buildPotionMesh(type) {
+            const g = new THREE.Group();
+            if (type === "health") {
+                const mat = new THREE.MeshStandardMaterial({ color: 0x22ff66, emissive: 0x16a34a, emissiveIntensity: 0.9 });
+                const barH = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.22, 0.22), mat);
+                const barV = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.7, 0.22), mat);
+                g.add(barH, barV);
+            } else {
+                const mat = new THREE.MeshStandardMaterial({ color: 0xff2e93, emissive: 0xfbbf24, emissiveIntensity: 0.85 });
+                const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), mat);
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.06, 8, 20), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+                g.add(core, ring);
+            }
+            return g;
+        }
+
+        /* =========================================================
+           5. BUILD 10 DISTINCT 3D ENVIRONMENTS
+           ========================================================= */
+        function buildStageEnvironment(stage) {
+            while (envGroup.children.length > 0) envGroup.remove(envGroup.children[0]);
+
+            scene.background = new THREE.Color(stage.sky);
+            scene.fog = new THREE.FogExp2(stage.fog, 0.02);
+            hemiLight.color.setHex(stage.light);
+            accentLight.color.setHex(stage.accent);
+
+            // Ground Plane
+            const ground = new THREE.Mesh(
+                new THREE.BoxGeometry(46, 2, 18),
+                new THREE.MeshStandardMaterial({ color: stage.ground, roughness: 0.85, metalness: stage.theme === "cyber" ? 0.5 : 0.1 })
+            );
+            ground.position.y = -1;
+            envGroup.add(ground);
+
+            // Glowing front edge lane line
+            const edge = new THREE.Mesh(
+                new THREE.BoxGeometry(44, 0.1, 0.18),
+                new THREE.MeshBasicMaterial({ color: stage.accent })
+            );
+            edge.position.set(0, 0.03, 2.2);
+            envGroup.add(edge);
+
+            // Stage-Specific 3D Landmarks
+            for (let i = -3; i <= 3; i++) {
+                const x = i * 5.2 + (Math.random() - 0.5) * 1.4;
+                const z = -6.2 - Math.random() * 4.5;
+
+                if (stage.theme === "city") {
+                    const h = 4 + Math.random() * 8;
+                    const b = new THREE.Mesh(new THREE.BoxGeometry(2.6, h, 2.4), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+                    b.position.set(x, h / 2, z);
+                    envGroup.add(b);
+                    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.2, 6), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
+                    lamp.position.set(x + 1.6, 1.6, -2.5);
+                    envGroup.add(lamp);
+                } else if (stage.theme === "desert") {
+                    const dune = new THREE.Mesh(new THREE.SphereGeometry(3.2, 12, 8), new THREE.MeshStandardMaterial({ color: 0xc28a4f }));
+                    dune.scale.set(1.5, 0.65, 0.9);
+                    dune.position.set(x, 0, z - 2);
+                    envGroup.add(dune);
+                    if (i === 0) {
+                        const dish = new THREE.Mesh(new THREE.ConeGeometry(1.8, 1.0, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+                        dish.rotation.x = Math.PI * 0.6;
+                        dish.position.set(-4, 3.6, -6);
+                        envGroup.add(dish);
+                    }
+                    const crate = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+                    crate.position.set(x, 0.55, -2.8);
+                    envGroup.add(crate);
+                } else if (stage.theme === "arctic") {
+                    const h = 3.5 + Math.random() * 6;
+                    const pillar = new THREE.Mesh(new THREE.ConeGeometry(1.2, h, 6), new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.78 }));
+                    pillar.position.set(x, h / 2, z);
+                    envGroup.add(pillar);
+                } else if (stage.theme === "swamp") {
+                    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 4.5, 8), new THREE.MeshStandardMaterial({ color: 0x3b2f2f }));
+                    trunk.position.set(x, 2.25, z);
+                    envGroup.add(trunk);
+                    const pool = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.08, 14), new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.75 }));
+                    pool.position.set(x, 0.05, -2.6);
+                    envGroup.add(pool);
+                } else if (stage.theme === "volcano") {
+                    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.8, 0), new THREE.MeshStandardMaterial({ color: 0x292524 }));
+                    rock.position.set(x, 1.4, z);
+                    envGroup.add(rock);
+                    const crack = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 0.35), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+                    crack.position.set(x, 0.06, -2.2);
+                    envGroup.add(crack);
+                } else if (stage.theme === "cyber") {
+                    const arch = new THREE.Mesh(new THREE.TorusGeometry(3.8, 0.16, 8, 24, Math.PI), new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xe879f9 : 0x00f0ff }));
+                    arch.position.set(x, 0, -4.5);
+                    envGroup.add(arch);
+                } else if (stage.theme === "temple") {
+                    const col = new THREE.Mesh(new THREE.BoxGeometry(1.1, 5.8, 1.1), new THREE.MeshStandardMaterial({ color: 0x78716c }));
+                    col.position.set(x, 2.9, z);
+                    envGroup.add(col);
+                    const cap = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.4, 1.6), new THREE.MeshStandardMaterial({ color: 0xca8a04 }));
+                    cap.position.set(x, 5.9, z);
+                    envGroup.add(cap);
+                } else if (stage.theme === "lunar") {
+                    const dome = new THREE.Mesh(new THREE.SphereGeometry(2.4, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 }));
+                    dome.position.set(x, 0, z - 1.5);
+                    envGroup.add(dome);
+                } else if (stage.theme === "sky") {
+                    const plat = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.6, 2.2), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+                    plat.position.set(x, 2.8 + (i % 2) * 1.4, z);
+                    envGroup.add(plat);
+                } else if (stage.theme === "omega") {
+                    const mono = new THREE.Mesh(new THREE.BoxGeometry(1.0, 8.5, 1.0), new THREE.MeshStandardMaterial({ color: 0x1f0a12, emissive: 0x991b1b, emissiveIntensity: 0.4 }));
+                    mono.position.set(x, 4.25, z);
+                    envGroup.add(mono);
+                    if (i === 0) {
+                        const core = new THREE.Mesh(new THREE.OctahedronGeometry(2.2, 0), new THREE.MeshBasicMaterial({ color: 0xff2a55 }));
+                        core.position.set(0, 5.5, -8.5);
+                        envGroup.add(core);
+                    }
+                }
+            }
+        }
+
+        /* =========================================================
+           6. GAME STATE & ENTITIES
+           ========================================================= */
+        const spaceship = buildSpaceship();
+        spaceship.visible = false;
+        scene.add(spaceship);
+
+        const soldierMesh = buildSoldier();
+        soldierMesh.visible = false;
+        scene.add(soldierMesh);
+
+        let gameState = "title"; // 'title','intro','wave','boss_warning','boss','stage_clear','paused','victory','gameover'
+        let prevState = "wave";
+        let currentStageIdx = 0;
+        let score = 0;
+        let lives = 3;
+        const MAX_LIVES = 5;
+        let shakeTime = 0;
+        let animTime = 0;
+
+        const player = {
+            x: 0, y: 0, vx: 0, vy: 0, facing: 1, onGround: true,
+            hp: 100, maxHp: 100, invuln: 0, fireCooldown: 0
+        };
+
+        let shipPhase = "arrive";
+        let shipTimer = 0;
+        let waveSpawned = 0;
+        let waveKilled = 0;
+        let spawnTimer = 0;
+        let bossWarningTimer = 0;
+
+        let bullets = [];
+        let zombies = [];
+        let boss = null;
+        let potions = [];
+        let shockwaves = [];
+        let particles = [];
+
+        const keys = { left: false, right: false, jump: false, fire: false };
+        let pointerFiring = false;
+
+        /* =========================================================
+           7. HELPERS (Floating Popups, HUD, Particles, Confetti)
+           ========================================================= */
+        const popupLayer = document.getElementById("popup-layer");
+        function spawnPopup3D(worldPos, text, color = "#fbbf24") {
+            const v = worldPos.clone().project(camera);
+            const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
+            const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+            const el = document.createElement("div");
+            el.className = "float-popup text-sm sm:text-base";
+            el.style.left = `${sx}px`;
+            el.style.top = `${sy}px`;
+            el.style.color = color;
+            el.textContent = text;
+            popupLayer.appendChild(el);
+            setTimeout(() => el.remove(), 900);
+        }
+
+        function spawnParticles3D(pos, color, count = 10) {
+            const geo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+            const mat = new THREE.MeshBasicMaterial({ color });
+            for (let i = 0; i < count; i++) {
+                const m = new THREE.Mesh(geo, mat);
+                m.position.copy(pos);
+                scene.add(m);
+                particles.push({
+                    mesh: m,
+                    vx: (Math.random() - 0.5) * 9,
+                    vy: 2 + Math.random() * 6,
+                    vz: (Math.random() - 0.5) * 5,
+                    life: 0.45 + Math.random() * 0.25
+                });
+            }
+        }
+
+        function updateHUD() {
+            const st = STAGES[currentStageIdx];
+            const pct = Math.max(0, (player.hp / player.maxHp) * 100);
+            document.getElementById("hud-hp-text").textContent = `${Math.max(0, Math.ceil(player.hp))} / ${player.maxHp}`;
+            document.getElementById("hud-hp-bar").style.width = `${pct}%`;
+            document.getElementById("hud-lives").textContent = "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, MAX_LIVES - lives));
+            document.getElementById("hud-score").textContent = score.toLocaleString();
+            document.getElementById("hud-stage").textContent = `STAGE ${st.id}/10`;
+            document.getElementById("hud-location").textContent = st.name;
+            document.getElementById("hud-remaining").textContent = boss ? "BOSS" : Math.max(0, st.waveCount - waveKilled);
+
+            if (boss) {
+                document.getElementById("boss-hud").classList.remove("hidden");
+                document.getElementById("boss-name-label").textContent = `☠ ${st.boss.name}`;
+                document.getElementById("boss-hp-text").textContent = `${Math.max(0, Math.ceil(boss.hp))} / ${boss.maxHp}`;
+                document.getElementById("boss-hp-bar").style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+            } else {
+                document.getElementById("boss-hud").classList.add("hidden");
+            }
+        }
+
+        function clearEntities() {
+            bullets.forEach(b => scene.remove(b.mesh));
+            zombies.forEach(z => scene.remove(z.mesh));
+            potions.forEach(p => scene.remove(p.mesh));
+            shockwaves.forEach(s => scene.remove(s.mesh));
+            particles.forEach(p => scene.remove(p.mesh));
+            if (boss) scene.remove(boss.mesh);
+            bullets = []; zombies = []; potions = []; shockwaves = []; particles = []; boss = null;
+        }
+
+        // Confetti for Victory
+        const cCanvas = document.getElementById("confetti-canvas");
+        const cCtx = cCanvas.getContext("2d");
+        let confetti = [];
+        function startConfetti() {
+            cCanvas.width = window.innerWidth;
+            cCanvas.height = window.innerHeight;
+            confetti = Array.from({ length: 120 }, () => ({
+                x: Math.random() * cCanvas.width,
+                y: -Math.random() * cCanvas.height,
+                vx: (Math.random() - 0.5) * 3,
+                vy: 2 + Math.random() * 4,
+                c: ["#00f0ff", "#22ff66", "#fbbf24", "#ff2a55", "#e879f9"][Math.floor(Math.random() * 5)],
+                s: 5 + Math.random() * 6
+            }));
+        }
+
+        /* =========================================================
+           8. STAGE START, SPAWNING & COMBAT
+           ========================================================= */
+        function loadStage(idx) {
+            clearEntities();
+            currentStageIdx = idx;
+            const st = STAGES[idx];
+            buildStageEnvironment(st);
+
+            waveSpawned = 0;
+            waveKilled = 0;
+            spawnTimer = 0.6;
+            player.x = 0;
+            player.y = 8.5;
+            player.vy = 0;
+            player.hp = player.maxHp;
+            player.invuln = 0;
+
+            soldierMesh.visible = true;
+            soldierMesh.position.set(0, 8.5, 0);
+
+            spaceship.visible = true;
+            spaceship.position.set(-22, 9.2, 0);
+            spaceship.userData.beam.material.opacity = 0;
+            shipPhase = "arrive";
+            shipTimer = 0;
+
+            document.getElementById("stage-clear-overlay").classList.add("hidden");
+            document.getElementById("siren-overlay").classList.add("hidden");
+            document.getElementById("boss-hud").classList.add("hidden");
+            document.getElementById("hud").classList.remove("hidden");
+            document.getElementById("touch-controls").classList.remove("hidden");
+
+            gameState = "intro";
+            updateHUD();
+        }
+
+        function startNewGame() {
+            SFX.init();
+            score = 0;
+            lives = 3;
+            confetti = [];
+            document.getElementById("title-screen").classList.add("hidden");
+            document.getElementById("victory-screen").classList.add("hidden");
+            document.getElementById("gameover-screen").classList.add("hidden");
+            loadStage(0);
+        }
+
+        function spawnZombie() {
+            const st = STAGES[currentStageIdx];
+            const tpl = st.zombies[Math.floor(Math.random() * st.zombies.length)];
+            const fromRight = Math.random() < 0.6;
+            const mesh = buildZombieMesh(tpl.color, tpl.scale, false);
+            const sx = fromRight ? ARENA_HALF_W + 2 : -ARENA_HALF_W - 2;
+            mesh.position.set(sx, 0, 0);
+            scene.add(mesh);
+            zombies.push({
+                ...tpl,
+                maxHp: tpl.hp,
+                mesh,
+                x: sx,
+                hitFlash: 0,
+                wobble: Math.random() * Math.PI * 2
+            });
+            waveSpawned++;
+        }
+
+        function spawnBoss() {
+            const st = STAGES[currentStageIdx];
+            const b = st.boss;
+            const mesh = buildZombieMesh(b.color, b.scale, true, b.accent);
+            mesh.position.set(ARENA_HALF_W + 2, 0, 0);
+            scene.add(mesh);
+            boss = {
+                ...b,
+                maxHp: b.hp,
+                mesh,
+                x: ARENA_HALF_W + 2,
+                hitFlash: 0,
+                actionTimer: 2.2,
+                state: "stalk",
+                stateTimer: 0,
+                vx: 0
+            };
+            SFX.bossRoar();
+            shakeTime = 0.4;
+            updateHUD();
+        }
+
+        function maybeDropPotion(x) {
+            const r = Math.random();
+            if (r < 0.14) {
+                const mesh = buildPotionMesh("live");
+                mesh.position.set(x, 1.1, 0);
+                scene.add(mesh);
+                potions.push({ type: "live", mesh, x, life: 12 });
+            } else if (r < 0.44) {
+                const mesh = buildPotionMesh("health");
+                mesh.position.set(x, 1.1, 0);
+                scene.add(mesh);
+                potions.push({ type: "health", mesh, x, life: 12 });
+            }
+        }
+
+        function fireBullet() {
+            if (player.fireCooldown > 0) return;
+            player.fireCooldown = 0.16;
+            const mesh = new THREE.Mesh(
+                new THREE.BoxGeometry(0.95, 0.16, 0.16),
+                new THREE.MeshBasicMaterial({ color: 0x00f0ff })
+            );
+            const sx = player.x + player.facing * 1.2;
+            mesh.position.set(sx, player.y + 1.28, 0.2);
+            scene.add(mesh);
+            bullets.push({ mesh, x: sx, y: player.y + 1.28, vx: player.facing * 26, dmg: 22 });
+            SFX.laser();
+        }
+
+        function damagePlayer(amt) {
+            if (player.invuln > 0) return;
+            player.hp -= amt;
+            player.invuln = 0.9;
+            player.vy = 6.5;
+            player.onGround = false;
+            SFX.hitPlayer();
+            shakeTime = 0.2;
+            spawnPopup3D(soldierMesh.position.clone().add(new THREE.Vector3(0, 2.8, 0)), `-${amt}`, "#ff2a55");
+
+            if (player.hp <= 0) {
+                lives--;
+                if (lives > 0) {
+                    player.hp = player.maxHp;
+                    spawnPopup3D(soldierMesh.position.clone().add(new THREE.Vector3(0, 3.2, 0)), "REVIVED!", "#00f0ff");
+                    SFX.potion();
+                } else {
+                    player.hp = 0;
+                    gameState = "gameover";
+                    document.getElementById("gameover-stage").textContent = `Reached Stage ${STAGES[currentStageIdx].id}: ${STAGES[currentStageIdx].name}`;
+                    document.getElementById("gameover-score").textContent = score.toLocaleString();
+                    document.getElementById("gameover-screen").classList.remove("hidden");
+                    document.getElementById("siren-overlay").classList.add("hidden");
+                    document.getElementById("boss-hud").classList.add("hidden");
+                }
+            }
+            updateHUD();
+        }
+
+        /* =========================================================
+           9. MAIN UPDATE & RENDER LOOP
+           ========================================================= */
+        function update(dt) {
+            animTime += dt;
+            if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+            // Confetti animation
+            if (gameState === "victory" && confetti.length) {
+                cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+                for (const c of confetti) {
+                    c.x += c.vx; c.y += c.vy;
+                    if (c.y > cCanvas.height) c.y = -10;
+                    cCtx.fillStyle = c.c;
+                    cCtx.fillRect(c.x, c.y, c.s, c.s);
+                }
+            }
+
+            if (gameState === "paused") return;
+
+            // Update 3D particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.mesh.position.x += p.vx * dt;
+                p.mesh.position.y += p.vy * dt;
+                p.mesh.position.z += p.vz * dt;
+                p.vy -= 18 * dt;
+                p.life -= dt;
+                p.mesh.scale.setScalar(Math.max(0.01, p.life));
+                if (p.life <= 0) {
+                    scene.remove(p.mesh);
+                    particles.splice(i, 1);
+                }
+            }
+
+            // Spaceship Beam-Down Intro
+            if (gameState === "intro") {
+                if (shipPhase === "arrive") {
+                    spaceship.position.x += (0 - spaceship.position.x) * Math.min(1, dt * 3.2);
+                    soldierMesh.position.set(spaceship.position.x, 8.5, 0);
+                    if (Math.abs(spaceship.position.x) < 0.15) {
+                        spaceship.position.x = 0;
+                        shipPhase = "beam";
+                        shipTimer = 0;
+                        SFX.beamHum();
+                    }
+                } else if (shipPhase === "beam") {
+                    shipTimer += dt;
+                    spaceship.userData.beam.material.opacity = 0.25 + 0.15 * Math.sin(animTime * 18);
+                    const t = Math.min(1, shipTimer / 1.4);
+                    player.y = 8.5 * (1 - t);
+                    soldierMesh.position.set(0, player.y, 0);
+                    if (t >= 1) {
+                        shipPhase = "leave";
+                        player.y = 0;
+                        player.onGround = true;
+                        spawnParticles3D(new THREE.Vector3(0, 0.3, 0), 0x00f0ff, 14);
+                    }
+                } else if (shipPhase === "leave") {
+                    spaceship.userData.beam.material.opacity = Math.max(0, spaceship.userData.beam.material.opacity - dt * 2.5);
+                    spaceship.position.x += 22 * dt;
+                    if (spaceship.position.x > 28) {
+                        spaceship.visible = false;
+                        gameState = "wave";
+                    }
+                }
+                return;
+            }
+
+            if (gameState !== "wave" && gameState !== "boss_warning" && gameState !== "boss") return;
+
+            const st = STAGES[currentStageIdx];
+
+            // Player movement
+            player.fireCooldown = Math.max(0, player.fireCooldown - dt);
+            player.invuln = Math.max(0, player.invuln - dt);
+
+            let dir = 0;
+            if (keys.left) dir -= 1;
+            if (keys.right) dir += 1;
+            player.vx = dir * 9.2;
+            if (dir !== 0) player.facing = dir;
+
+            player.x = Math.max(-ARENA_HALF_W, Math.min(ARENA_HALF_W, player.x + player.vx * dt));
+            if (keys.jump && player.onGround) {
+                player.vy = st.gravity < 20 ? 11.2 : 12.6;
+                player.onGround = false;
+                SFX.jump();
+            }
+            player.vy -= st.gravity * dt;
+            player.y += player.vy * dt;
+            if (player.y <= 0) { player.y = 0; player.vy = 0; player.onGround = true; }
+
+            soldierMesh.position.set(player.x, player.y, 0);
+            soldierMesh.rotation.y = player.facing === 1 ? 0 : Math.PI;
+            soldierMesh.visible = !(player.invuln > 0 && Math.floor(player.invuln * 16) % 2 === 0);
+
+            if (dir !== 0 && player.onGround) {
+                soldierMesh.userData.legL.rotation.x = Math.sin(animTime * 14) * 0.55;
+                soldierMesh.userData.legR.rotation.x = -Math.sin(animTime * 14) * 0.55;
+            } else {
+                soldierMesh.userData.legL.rotation.x = 0;
+                soldierMesh.userData.legR.rotation.x = 0;
+            }
+
+            if (keys.fire || pointerFiring) fireBullet();
+
+            // Bullets
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                b.x += b.vx * dt;
+                b.mesh.position.x = b.x;
+                if (Math.abs(b.x) > ARENA_HALF_W + 4) {
+                    scene.remove(b.mesh);
+                    bullets.splice(i, 1);
+                    continue;
+                }
+
+                let hit = false;
+                for (let j = zombies.length - 1; j >= 0; j--) {
+                    const z = zombies[j];
+                    if (Math.abs(b.x - z.x) < 0.9 * z.scale && Math.abs(b.y - 1.2 * z.scale) < 1.3 * z.scale) {
+                        z.hp -= b.dmg;
+                        z.hitFlash = 0.09;
+                        hit = true;
+                        spawnParticles3D(b.mesh.position, z.color, 5);
+                        if (z.hp <= 0) {
+                            score += z.pts;
+                            waveKilled++;
+                            SFX.splat();
+                            spawnParticles3D(z.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0)), z.color, 14);
+                            spawnPopup3D(z.mesh.position.clone().add(new THREE.Vector3(0, 2.4, 0)), `+${z.pts}`, "#22ff66");
+                            maybeDropPotion(z.x);
+                            scene.remove(z.mesh);
+                            zombies.splice(j, 1);
+                        }
+                        break;
+                    }
+                }
+
+                if (!hit && boss && Math.abs(b.x - boss.x) < 1.5 && Math.abs(b.y - 2.2) < 2.6) {
+                    boss.hp -= b.dmg;
+                    boss.hitFlash = 0.08;
+                    hit = true;
+                    spawnParticles3D(b.mesh.position, 0xff2a55, 6);
+                    if (boss.hp <= 0) {
+                        score += boss.pts;
+                        SFX.explosion();
+                        spawnParticles3D(boss.mesh.position.clone().add(new THREE.Vector3(0, 2, 0)), 0xff2a55, 34);
+                        scene.remove(boss.mesh);
+                        boss = null;
+                        document.getElementById("boss-hud").classList.add("hidden");
+
+                        if (currentStageIdx === STAGES.length - 1) {
+                            gameState = "victory";
+                            SFX.victory();
+                            startConfetti();
+                            document.getElementById("victory-score").textContent = score.toLocaleString();
+                            document.getElementById("victory-screen").classList.remove("hidden");
+                        } else {
+                            score += 500;
+                            gameState = "stage_clear";
+                            SFX.victory();
+                            document.getElementById("stage-clear-title").textContent = `STAGE ${st.id} CLEAR!`;
+                            document.getElementById("stage-clear-sub").textContent = `Next destination: Stage ${st.id + 1} — ${STAGES[st.id].name}`;
+                            document.getElementById("stage-clear-overlay").classList.remove("hidden");
+                        }
+                    }
+                }
+
+                if (hit) {
+                    scene.remove(b.mesh);
+                    bullets.splice(i, 1);
+                }
+            }
+
+            // Wave spawning
+            if (gameState === "wave") {
+                if (waveSpawned < st.waveCount) {
+                    spawnTimer -= dt;
+                    if (spawnTimer <= 0 && zombies.length < 5) {
+                        spawnZombie();
+                        spawnTimer = 0.9 + Math.random() * 0.7;
+                    }
+                } else if (zombies.length === 0) {
+                    gameState = "boss_warning";
+                    bossWarningTimer = 2.4;
+                    document.getElementById("siren-boss-name").textContent = st.boss.name;
+                    document.getElementById("siren-overlay").classList.remove("hidden");
+                    SFX.siren();
+                }
+            }
+
+            if (gameState === "boss_warning") {
+                bossWarningTimer -= dt;
+                if (bossWarningTimer <= 0) {
+                    document.getElementById("siren-overlay").classList.add("hidden");
+                    gameState = "boss";
+                    spawnBoss();
+                }
+            }
+
+            // Zombies AI
+            for (const z of zombies) {
+                z.hitFlash = Math.max(0, z.hitFlash - dt);
+                z.wobble += dt * 8;
+                const zDir = player.x > z.x ? 1 : -1;
+                z.x += zDir * z.speed * dt;
+                z.mesh.position.set(z.x, 0, 0);
+                z.mesh.rotation.y = zDir === 1 ? Math.PI / 2 : -Math.PI / 2;
+                z.mesh.userData.legL.rotation.x = Math.sin(z.wobble) * 0.5;
+                z.mesh.userData.legR.rotation.x = -Math.sin(z.wobble) * 0.5;
+                z.mesh.userData.bodyMat.emissive.setHex(z.hitFlash > 0 ? 0xffffff : 0x000000);
+                z.mesh.userData.bodyMat.emissiveIntensity = z.hitFlash > 0 ? 0.8 : 0;
+
+                if (Math.abs(player.x - z.x) < 0.85 * z.scale && player.y < 1.5 * z.scale) {
+                    damagePlayer(z.dmg);
+                }
+            }
+
+            // Boss AI
+            if (boss) {
+                boss.hitFlash = Math.max(0, boss.hitFlash - dt);
+                const bDir = player.x > boss.x ? 1 : -1;
+                if (boss.state === "stalk") {
+                    boss.x += bDir * boss.speed * dt;
+                    boss.actionTimer -= dt;
+                    if (boss.actionTimer <= 0) {
+                        if (Math.random() < 0.55) {
+                            boss.state = "shockwave";
+                            boss.stateTimer = 0.6;
+                            SFX.explosion();
+                            shakeTime = 0.3;
+                            [-1, 1].forEach(side => {
+                                const m = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.3, 6), new THREE.MeshBasicMaterial({ color: 0xff2a55 }));
+                                m.position.set(boss.x, 0.65, 0);
+                                scene.add(m);
+                                shockwaves.push({ mesh: m, x: boss.x, vx: side * 11.5, life: 2.2 });
+                            });
+                        } else {
+                            boss.state = "charge";
+                            boss.stateTimer = 0.8;
+                            boss.vx = bDir * 10.5;
+                            SFX.bossRoar();
+                        }
+                        boss.actionTimer = 2.6;
+                    }
+                } else if (boss.state === "charge") {
+                    boss.x += boss.vx * dt;
+                    boss.stateTimer -= dt;
+                    if (boss.stateTimer <= 0) boss.state = "stalk";
+                } else {
+                    boss.stateTimer -= dt;
+                    if (boss.stateTimer <= 0) boss.state = "stalk";
+                }
+
+                boss.x = Math.max(-ARENA_HALF_W, Math.min(ARENA_HALF_W, boss.x));
+                boss.mesh.position.set(boss.x, 0, 0);
+                boss.mesh.rotation.y = bDir === 1 ? Math.PI / 2 : -Math.PI / 2;
+                boss.mesh.userData.bodyMat.emissive.setHex(boss.hitFlash > 0 ? 0xffffff : 0x000000);
+                boss.mesh.userData.bodyMat.emissiveIntensity = boss.hitFlash > 0 ? 0.7 : 0;
+
+                if (Math.abs(player.x - boss.x) < 1.55 && player.y < 2.6) {
+                    damagePlayer(20);
+                }
+            }
+
+            // Shockwaves
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const s = shockwaves[i];
+                s.x += s.vx * dt;
+                s.mesh.position.x = s.x;
+                s.life -= dt;
+                if (s.life <= 0 || Math.abs(s.x) > ARENA_HALF_W + 4) {
+                    scene.remove(s.mesh);
+                    shockwaves.splice(i, 1);
+                    continue;
+                }
+                if (Math.abs(player.x - s.x) < 0.85 && player.y < 1.1) {
+                    damagePlayer(14);
+                    scene.remove(s.mesh);
+                    shockwaves.splice(i, 1);
+                }
+            }
+
+            // Potions Pickup
+            for (let i = potions.length - 1; i >= 0; i--) {
+                const p = potions[i];
+                p.life -= dt;
+                p.mesh.rotation.y += dt * 3;
+                p.mesh.position.y = 1.0 + Math.sin(animTime * 4 + i) * 0.2;
+                if (Math.abs(player.x - p.x) < 1.0 && player.y < 1.8) {
+                    SFX.potion();
+                    if (p.type === "health") {
+                        player.hp = Math.min(player.maxHp, player.hp + 35);
+                        spawnPopup3D(p.mesh.position, "+35 HP", "#22ff66");
+                    } else {
+                        lives = Math.min(MAX_LIVES, lives + 1);
+                        spawnPopup3D(p.mesh.position, "+1 LIFE!", "#ff2e93");
+                    }
+                    scene.remove(p.mesh);
+                    potions.splice(i, 1);
+                    updateHUD();
+                    continue;
+                }
+                if (p.life <= 0) {
+                    scene.remove(p.mesh);
+                    potions.splice(i, 1);
+                }
+            }
+
+            // Smooth camera follow + slight shake
+            const targetCamX = player.x * 0.32;
+            camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 4);
+            camera.position.y = 5.2 + (shakeTime > 0 ? (Math.random() - 0.5) * 0.35 : 0);
+            camera.lookAt(camera.position.x, 2.0, 0);
+
+            updateHUD();
+        }
+
+        let lastTime = 0;
+        function animate(ts) {
+            const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
+            lastTime = ts;
+            update(dt);
+            renderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        }
+
+        /* =========================================================
+           10. INPUT & UI BINDINGS
+           ========================================================= */
+        window.addEventListener("resize", () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.addEventListener("keydown", e => {
+            if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
+            if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
+            if (e.code === "ArrowUp" || e.code === "KeyW") keys.jump = true;
+            if (e.code === "Space") { e.preventDefault(); keys.fire = true; }
+        });
+        window.addEventListener("keyup", e => {
+            if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
+            if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
+            if (e.code === "ArrowUp" || e.code === "KeyW") keys.jump = false;
+            if (e.code === "Space") keys.fire = false;
+        });
+
+        renderer.domElement.addEventListener("mousedown", () => { if (gameState === "wave" || gameState === "boss") pointerFiring = true; });
+        window.addEventListener("mouseup", () => { pointerFiring = false; });
+
+        function bindHold(id, key) {
+            const el = document.getElementById(id);
+            const down = e => { e.preventDefault(); keys[key] = true; el.classList.add("pressed"); };
+            const up = e => { e.preventDefault(); keys[key] = false; el.classList.remove("pressed"); };
+            el.addEventListener("touchstart", down, { passive: false });
+            el.addEventListener("touchend", up, { passive: false });
+            el.addEventListener("touchcancel", up, { passive: false });
+            el.addEventListener("mousedown", down);
+            el.addEventListener("mouseup", up);
+            el.addEventListener("mouseleave", up);
+        }
+        bindHold("btn-left", "left");
+        bindHold("btn-right", "right");
+        bindHold("btn-jump", "jump");
+        bindHold("btn-fire", "fire");
+
+        document.getElementById("start-btn").addEventListener("click", startNewGame);
+        document.getElementById("victory-replay-btn").addEventListener("click", startNewGame);
+        document.getElementById("gameover-replay-btn").addEventListener("click", startNewGame);
+        document.getElementById("next-stage-btn").addEventListener("click", () => loadStage(currentStageIdx + 1));
+
+        document.getElementById("pause-btn").addEventListener("click", () => {
+            if (gameState === "wave" || gameState === "boss" || gameState === "intro") {
+                prevState = gameState;
+                gameState = "paused";
+                document.getElementById("pause-overlay").classList.remove("hidden");
+            }
+        });
+        document.getElementById("resume-btn").addEventListener("click", () => {
+            gameState = prevState;
+            document.getElementById("pause-overlay").classList.add("hidden");
+        });
+
+        document.getElementById("mute-btn").addEventListener("click", e => {
+            SFX.enabled = !SFX.enabled;
+            e.target.textContent = SFX.enabled ? "SFX: ON" : "SFX: OFF";
+            e.target.className = `glass rounded-2xl px-3 py-3 text-xs font-mono-code font-bold transition cursor-pointer ${SFX.enabled ? "text-cyan-300" : "text-slate-400"}`;
+        });
+
+        window.onload = function () {
+            buildStageEnvironment(STAGES[0]);
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>

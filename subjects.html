@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chumphon Vocational College - Teaching Schedule Semester 2/2026</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root {
+  --primary: #0f172a;
+  --secondary: #1e3a8a;
+  --accent: #38bdf8;
+  --accent-glow: rgba(56, 189, 248, 0.25);
+  --bg-gradient: linear-gradient(135deg, #090d16 0%, #111827 50%, #1e293b 100%);
+  --card-bg: rgba(15, 23, 42, 0.82);
+  --border-color: rgba(56, 189, 248, 0.25);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI", Roboto, Helvetica, Arial, sans-serif}
+body{
+  background: var(--bg-gradient);
+  color: var(--text-main);
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  line-height: 1.5;
+}
+
+/* HEADER */
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:20px 36px;
+  background: rgba(9, 13, 22, 0.9);
+  backdrop-filter:blur(16px);
+  border-bottom: 1px solid var(--border-color);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+header .left{
+  display:flex;
+  align-items:center;
+  gap:20px;
+}
+header img{
+  height:75px;
+  width:auto;
+  object-fit:contain;
+  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.4));
+}
+header h1{color: var(--accent);font-size:20px;font-weight: 600;letter-spacing: 0.5px;}
+header h1 small{font-size:12px;color: var(--text-muted);font-weight:normal;display:block;margin-top:3px;}
+
+/* NAV */
+nav{
+  text-align:center;
+  padding:14px;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+nav button{
+  min-width: 170px;
+  margin:4px 8px;
+  padding:10px 18px;
+  border-radius:10px;
+  border:1px solid var(--border-color);
+  background: rgba(30, 41, 59, 0.5);
+  color: #38bdf8;
+  cursor:pointer;
+  transition:all 0.25s ease;
+  font-weight: 500;
+  font-size: 13.5px;
+}
+nav button:hover{
+  background: var(--accent);
+  color: #0f172a;
+  box-shadow: 0 0 18px var(--accent-glow);
+  border-color: var(--accent);
+}
+
+/* FRAME */
+.frame{
+  max-width:1150px;
+  margin:32px auto;
+  padding:32px;
+  background: var(--card-bg);
+  backdrop-filter: blur(12px);
+  border-radius:16px;
+  border:1px solid var(--border-color);
+  box-shadow: 0 10px 35px rgba(0,0,0,0.5);
+  width: 92%;
+}
+.frame h2{color: var(--accent);margin-bottom:14px;font-size: 20px;font-weight: 600;}
+.frame p{color: var(--text-muted);line-height:1.6;margin-bottom:16px;font-size: 14px;}
+
+/* TEACHER PROFILE LAYOUT */
+.teacher-profile-container {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.teacher-photo {
+  width: 150px;
+  height: 180px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+.teacher-info {
+  flex: 1;
+  min-width: 280px;
+}
+.teacher-info p {
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--text-main);
+}
+.teacher-info b {
+  color: var(--accent);
+}
+.teacher-btn {
+  margin-top: 14px;
+  padding: 10px 20px;
+  background: linear-gradient(135deg, #0284c7, #0369a1);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 15px rgba(2, 132, 199, 0.3);
+  font-size: 13.5px;
+}
+.teacher-btn:hover {
+  background: linear-gradient(135deg, #0369a1, #0284c7);
+  box-shadow: 0 6px 20px rgba(2, 132, 199, 0.5);
+  transform: translateY(-1px);
+}
+
+/* CARDS */
+.cards-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:20px;
+}
+.card{
+  background: rgba(30, 41, 59, 0.5);
+  border:1px solid var(--border-color);
+  border-radius:14px;
+  overflow:hidden;
+  cursor:pointer;
+  height:270px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+  transition:all 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.card:hover{
+  transform:translateY(-5px);
+  border-color: var(--accent);
+  box-shadow: 0 8px 25px var(--accent-glow);
+}
+.card img{
+  width:100%;
+  height:150px;
+  object-fit:cover;
+  border-bottom: 1px solid var(--border-color);
+}
+.card-body {
+  padding: 14px;
+  text-align: center;
+}
+.card h3{
+  color: var(--text-main);
+  font-size: 14.5px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.card span.code {
+  font-size: 11.5px;
+  color: var(--accent);
+  background: rgba(56, 189, 248, 0.12);
+  padding: 3px 8px;
+  border-radius: 6px;
+  display: inline-block;
+  font-family: monospace;
+}
+
+/* TABLE STYLES */
+.table-container {
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+th, td {
+  padding: 13px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  font-size: 13.5px;
+}
+th {
+  background: rgba(15, 23, 42, 0.95);
+  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+tr {
+  background: rgba(30, 41, 59, 0.2);
+  transition: background 0.2s ease;
+}
+tr:hover {
+  background: rgba(56, 189, 248, 0.05);
+}
+.row-lunch {
+  background: rgba(245, 158, 11, 0.1);
+  color: #fde68a;
+  font-weight: 500;
+}
+.row-plc {
+  background: rgba(139, 92, 246, 0.12);
+  color: #ddd6fe;
+  font-weight: 500;
+}
+.row-free {
+  background: rgba(20, 184, 166, 0.08);
+  color: #99f6e4;
+  font-style: italic;
+}
+
+/* MODAL */
+.modal{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(5, 8, 15, 0.85);
+  backdrop-filter: blur(6px);
+  z-index:999;
+}
+.modal-content{
+  max-width:850px;
+  margin:60px auto;
+  background: #0f172a;
+  border-radius:16px;
+  display:flex;
+  overflow:hidden;
+  border:1px solid var(--accent);
+  box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+  position:relative;
+}
+.modal-content img{
+  width:42%;
+  object-fit:cover;
+}
+.modal-details{
+  width:58%;
+  padding:28px;
+  max-height:80vh;
+  overflow-y:auto;
+}
+.modal-details h2{
+  color: var(--accent);
+  margin-bottom:14px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.modal-details p{
+  margin-bottom:10px;
+  font-size:13.5px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+.modal-details ul{
+  padding-left:18px;
+  margin-bottom:12px;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.modal-details ul li{
+  margin-bottom:5px;
+}
+.modal-details span {
+  color: var(--text-main);
+}
+.modal-details b {
+  color: var(--accent);
+  font-weight: 600;
+}
+.close{
+  position:absolute;
+  top:18px;
+  right:24px;
+  font-size:22px;
+  cursor:pointer;
+  color: #ef4444;
+  font-weight: 600;
+  z-index:10;
+  transition: color 0.2s;
+}
+.close:hover {
+  color: #dc2626;
+}
+
+footer{
+  margin-top:40px;
+  padding:24px;
+  text-align:center;
+  background: rgba(9, 13, 22, 0.9);
+  border-top: 1px solid var(--border-color);
+}
+.footer-content{
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="left">
+    <img src="https://image2url.com/r2/default/images/1769014503355-aed3a663-edee-4712-974b-a5aa8787a845.png" alt="Chumphon Vocational College Logo">
+    <h1>Chumphon Vocational College <small>Academic Teaching Schedule &mdash; Semester 2 / Academic Year 2026</small></h1>
+  </div>
+</header>
+
+<nav>
+  <button onclick="go('departmentFeature')">Department</button>
+  <button onclick="go('teachersProfile')">Teacher's Profile</button>
+  <button onclick="go('summaryOfSubjects')">Assigned Subjects</button>
+  <button onclick="go('timetable')">Weekly Timetable</button>
+</nav>
+
+<!-- DEPARTMENT FEATURE SECTION -->
+<section class="frame" id="departmentFeature">
+  <h2>General Education Department</h2>
+  <p>The General Education Department at Chumphon Vocational College manages foundational language training, digital literacy, computer studies, and core analytical competencies across all programs to foster high-level technical preparedness and professional excellence.</p>
+</section>
+
+<!-- TEACHER'S PROFILE -->
+<section class="frame" id="teachersProfile">
+<h2>Faculty Profile</h2>
+<p>Professional credentials, academic standing, and institutional commitments.</p>
+<div class="teacher-profile-container">
+  <img src="https://www.image2url.com/r2/default/images/1789665974232-f41dc650-c86e-45a3-a24c-2842046a61fb.jpg" alt="Mr. Jose Cer Gapay Bundalian" class="teacher-photo">
+  <div class="teacher-info">
+    <p><b>Instructor Name:</b> Mr. Jose Cer Gapay Bundalian</p>
+    <p><b>Academic Credentials:</b> BSIT, Prof. Ed., MBA, M.A Ed.</p>
+    <p><b>Department Assignment:</b> General Education Department / Computer Studies Specialist</p>
+    <p><b>Teaching Load Commitment:</b> 30 Hours / Week</p>
+    <button class="teacher-btn" onclick="openTeacherBackgroundModal()">View Professional Background &amp; Modules</button>
+  </div>
+</div>
+</section>
+
+<!-- SUMMARIZED ASSIGNED SUBJECTS -->
+<section class="frame" id="summaryOfSubjects">
+<h2>Assigned Course Modules</h2>
+<p>Click any course card or activity block below to review curriculum details, enrollment metrics, weekly hours, and section distributions.</p>
+<div class="cards-grid">
+
+  <div class="card" onclick="openModal('workplaceEnglish')">
+    <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=600&q=80" alt="Workplace English">
+    <div class="card-body">
+      <h3>Workplace English</h3>
+      <span class="code">20000-1204</span>
+    </div>
+  </div>
+
+  <div class="card" onclick="openModal('businessEnglish')">
+    <img src="https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=600&q=80" alt="Business English">
+    <div class="card-body">
+      <h3>Business English</h3>
+      <span class="code">20000-1219</span>
+    </div>
+  </div>
+
+  <div class="card" onclick="openModal('basicEcommerce')">
+    <img src="https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=600&q=80" alt="Basic E-Commerce">
+    <div class="card-body">
+      <h3>Basic E-Commerce</h3>
+      <span class="code">21910-1004</span>
+    </div>
+  </div>
+
+  <div class="card" onclick="openModal('spreadsheetPrograms')">
+    <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=600&q=80" alt="Spreadsheet Programs">
+    <div class="card-body">
+      <h3>Spreadsheet Program</h3>
+      <span class="code">21910-2005</span>
+    </div>
+  </div>
+
+  <div class="card" onclick="openModal('presentationPrograms')">
+    <img src="https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=600&q=80" alt="Presentation Programs">
+    <div class="card-body">
+      <h3>Presentation Programs</h3>
+      <span class="code">21910-2006</span>
+    </div>
+  </div>
+
+  <div class="card" onclick="openModal('computerProgramming')">
+    <img src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=600&q=80" alt="Computer Programming">
+    <div class="card-body">
+      <h3>Computer Programming</h3>
+      <span class="code">21910-2010</span>
+    </div>
+  </div>
+
+  <div class="card" onclick="openModal('statisticalSoftware')">
+    <img src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=600&q=80" alt="Statistical Software Packages">
+    <div class="card-body">
+      <h3>Statistical Software Packages</h3>
+      <span class="code">21910-2020</span>
+    </div>
+  </div>
+
+  <!-- PLC AS ASSIGNED COURSE -->
+  <div class="card" onclick="openModal('plcActivity')">
+    <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=600&q=80" alt="PLC Activity">
+    <div class="card-body">
+      <h3>Professional Learning Community</h3>
+      <span class="code">MONDAY-PLC</span>
+    </div>
+  </div>
+
+</div>
+</section>
+
+<!-- WEEKLY TIMETABLE -->
+<section class="frame" id="timetable">
+<h2>Weekly Timetable (Semester 2/2026)</h2>
+<p>Structured schedule detailing daily instruction hours, professional activities, and preparation allocations.</p>
+<div class="table-container">
+  <table>
+    <thead>
+      <tr>
+        <th>Day</th>
+        <th>Periods</th>
+        <th>Time</th>
+        <th>Class & Section</th>
+        <th>Course Code & Activity</th>
+        <th>Room</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- MONDAY -->
+      <tr>
+        <td rowspan="5"><b>Monday</b></td>
+        <td>1 - 2</td>
+        <td>08:00 - 10:00</td>
+        <td>Voc. 2/5 Digital Business (MEP)</td>
+        <td><b>20000-1219</b><br>Business English</td>
+        <td>1021</td>
+      </tr>
+      <tr>
+        <td>3 - 4</td>
+        <td>10:00 - 12:00</td>
+        <td>Voc. 3/5 Digital Business Technology</td>
+        <td><b>21910-2020</b><br>Statistical Software Packages</td>
+        <td>1021</td>
+      </tr>
+      <tr class="row-lunch">
+        <td>5</td>
+        <td>12:00 - 13:00</td>
+        <td>&mdash;</td>
+        <td><b>LUNCH BREAK</b></td>
+        <td>&mdash;</td>
+      </tr>
+      <tr class="row-plc">
+        <td>6 - 7</td>
+        <td>13:00 - 15:00</td>
+        <td>Faculty / Department</td>
+        <td><b>PLC (Professional Learning Community)</b></td>
+        <td>Department Room</td>
+      </tr>
+      <tr>
+        <td>8 - 9</td>
+        <td>15:00 - 17:00</td>
+        <td>Voc. 3/5 Digital Business Technology</td>
+        <td><b>21910-2010</b><br>Computer Programming</td>
+        <td>1021</td>
+      </tr>
+
+      <!-- TUESDAY -->
+      <tr>
+        <td rowspan="5"><b>Tuesday</b></td>
+        <td>1 - 3</td>
+        <td>08:00 - 11:00</td>
+        <td>Voc. 2/5 Digital Business MEP</td>
+        <td><b>21910-1004</b><br>Basic E-Commerce</td>
+        <td>1021</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>11:00 - 12:00</td>
+        <td>Voc. 1/5 Digital Business Technology</td>
+        <td><b>21910-2005</b><br>Spreadsheet Programs</td>
+        <td>1021</td>
+      </tr>
+      <tr class="row-lunch">
+        <td>5</td>
+        <td>12:00 - 13:00</td>
+        <td>&mdash;</td>
+        <td><b>LUNCH BREAK</b></td>
+        <td>&mdash;</td>
+      </tr>
+      <tr>
+        <td>6 - 7</td>
+        <td>13:00 - 15:00</td>
+        <td>Voc. 2/2 Digital Business</td>
+        <td><b>20000-1204</b><br>Workplace English</td>
+        <td>1021</td>
+      </tr>
+      <tr class="row-free">
+        <td>8 - 9</td>
+        <td>15:00 - 17:00</td>
+        <td>&mdash;</td>
+        <td><b>FREE TIME / CLASS PREPARATION</b></td>
+        <td>&mdash;</td>
+      </tr>
+
+      <!-- WEDNESDAY -->
+      <tr>
+        <td rowspan="5"><b>Wednesday</b></td>
+        <td>1 - 2</td>
+        <td>08:00 - 10:00</td>
+        <td>Voc. 3/5 Digital Business Technology</td>
+        <td><b>21910-2020</b><br>Statistical Software Packages</td>
+        <td>1021</td>
+      </tr>
+      <tr>
+        <td>3 - 4</td>
+        <td>10:00 - 12:00</td>
+        <td>Voc. 2/5 Digital Business MEP</td>
+        <td><b>20000-1204</b><br>Workplace English</td>
+        <td>1021</td>
+      </tr>
+      <tr class="row-lunch">
+        <td>5</td>
+        <td>12:00 - 13:00</td>
+        <td>&mdash;</td>
+        <td><b>LUNCH BREAK</b></td>
+        <td>&mdash;</td>
+      </tr>
+      <tr>
+        <td>6 - 7</td>
+        <td>13:00 - 15:00</td>
+        <td>Voc. 1/5 Digital Business Technology</td>
+        <td><b>21910-2005</b><br>Spreadsheet Programs</td>
+        <td>1021</td>
+      </tr>
+      <tr class="row-free">
+        <td>8 - 9</td>
+        <td>15:00 - 17:00</td>
+        <td>&mdash;</td>
+        <td><b>FREE TIME / CLASS PREPARATION</b></td>
+        <td>&mdash;</td>
+      </tr>
+
+      <!-- THURSDAY -->
+      <tr>
+        <td rowspan="5"><b>Thursday</b></td>
+        <td>1 - 2</td>
+        <td>08:00 - 10:00</td>
+        <td>Voc. 2/4 Digital Business</td>
+        <td><b>20000-1204</b><br>Workplace English</td>
+        <td>1021</td>
+      </tr>
+      <tr>
+        <td>3 - 4</td>
+        <td>10:00 - 12:00</td>
+        <td>Voc. 1/5 Digital Business Technology</td>
+        <td><b>21910-2006</b><br>Presentation Programs</td>
+        <td>1021</td>
+      </tr>
+      <tr class="row-lunch">
+        <td>5</td>
+        <td>12:00 - 13:00</td>
+        <td>&mdash;</td>
+        <td><b>LUNCH BREAK</b></td>
+        <td>&mdash;</td>
+      </tr>
+      <tr>
+        <td>6 - 7</td>
+        <td>13:00 - 15:00</td>
+        <td>Voc. 1/5 Digital Business Technology</td>
+        <td><b>21910-2006</b><br>Presentation Programs</td>
+        <td>1021</td>
+      </tr>
+      <tr class="row-free">
+        <td>8 - 9</td>
+        <td>15:00 - 17:00</td>
+        <td>&mdash;</td>
+        <td><b>FREE TIME / CLASS PREPARATION</b></td>
+        <td>&mdash;</td>
+      </tr>
+
+      <!-- FRIDAY -->
+      <tr>
+        <td rowspan="5"><b>Friday</b></td>
+        <td>1 - 2</td>
+        <td>08:00 - 10:00</td>
+        <td>Voc. 3/5 Digital Business Technology</td>
+        <td><b>21910-2010</b><br>Computer Programming</td>
+        <td>1021</td>
+      </tr>
+      <tr>
+        <td>3 - 4</td>
+        <td>10:00 - 12:00</td>
+        <td>Voc. 2/3 Digital Business</td>
+        <td><b>20000-1204</b><br>Workplace English</td>
+        <td>1021</td>
+      </tr>
+      <tr class="row-lunch">
+        <td>5</td>
+        <td>12:00 - 13:00</td>
+        <td>&mdash;</td>
+        <td><b>LUNCH BREAK</b></td>
+        <td>&mdash;</td>
+      </tr>
+      <tr>
+        <td>6 - 7</td>
+        <td>13:00 - 15:00</td>
+        <td>Voc. 2/1 Digital Business</td>
+        <td><b>20000-1204</b><br>Workplace English</td>
+        <td>1021</td>
+      </tr>
+      <tr class="row-free">
+        <td>8 - 9</td>
+        <td>15:00 - 17:00</td>
+        <td>&mdash;</td>
+        <td><b>FREE TIME / CLASS PREPARATION</b></td>
+        <td>&mdash;</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+</section>
+
+<!-- MODAL POPUP -->
+<div id="modal" class="modal">
+  <span class="close" onclick="closeModal()">&times;</span>
+  <div class="modal-content">
+    <img id="modalImg" src="" alt="Visual">
+    <div class="modal-details">
+      <h2 id="modalTitle"></h2>
+      <div id="modalBodyContent"></div>
+      <button onclick="closeModal()" style="margin-top:16px; padding:9px 18px; background:var(--accent); color:#0f172a; border:none; border-radius:6px; font-weight:600; cursor:pointer; font-size:13px; transition:opacity 0.2s;">Close Window</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-content">
+    <p>&copy; 2026 Chumphon Vocational College &mdash; Academic Affairs Division &mdash; All Rights Reserved.</p>
+  </div>
+</footer>
+
+<script>
+function go(id){document.getElementById(id).scrollIntoView({behavior:"smooth"})}
+
+const courseData = {
+  workplaceEnglish: {
+    title: "English for the Workplace (Workplace English)",
+    img: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=600&q=80",
+    content: `
+      <p><b>Course Code / Ref:</b> 20000-1204</p>
+      <p><b>Meetings per Week:</b> 5 meetings per week</p>
+      <p><b>Hours per Week:</b> 10 hours per week</p>
+      <p><b>Student Enrollment by Section:</b></p>
+      <ul>
+        <li>Voc. 2/1: 31 Students</li>
+        <li>Voc. 2/2: 30 Students</li>
+        <li>Voc. 2/3: 32 Students</li>
+        <li>Voc. 2/4: 33 Students</li>
+	<li>Voc. 2/5: 34 Students</li>
+      </ul>
+      <p><b>Computer Studies & Description:</b> Develops English communication competencies customized for professional workplace environments, interactive client engagements, and modern digital communication systems.</p>
+    `
+  },
+  businessEnglish: {
+    title: "Business English",
+    img: "https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=600&q=80",
+    content: `
+      <p><b>Course Code / Ref:</b> 20000-1219</p>
+      <p><b>Meetings per Week:</b> 1 meeting per week</p>
+      <p><b>Hours per Week:</b> 2 hours per week</p>
+      <p><b>Class Sections / Group:</b> Voc. 2/5 Digital Business (MEP)</p>
+      <p><b>Student Enrollment:</b> 32 Students</p>
+      <p><b>Computer Studies & Description:</b> Emphasizes corporate correspondence, international business terminology, and digital collaboration software utilized in global enterprise operations.</p>
+    `
+  },
+  basicEcommerce: {
+    title: "Basic E-Commerce",
+    img: "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=600&q=80",
+    content: `
+      <p><b>Course Code / Ref:</b> 21910-1004</p>
+      <p><b>Meetings per Week:</b> 1 meeting per week</p>
+      <p><b>Hours per Week:</b> 3 hours per week</p>
+      <p><b>Class Sections / Group:</b> Voc. 2/5 Digital Business MEP</p>
+      <p><b>Student Enrollment:</b> 32 Students</p>
+      <p><b>Computer Studies & Description:</b> Combines core computer studies with electronic commerce infrastructure, digital store setup, online transaction security, and merchant catalog management.</p>
+    `
+  },
+  spreadsheetPrograms: {
+    title: "Spreadsheet Program",
+    img: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=600&q=80",
+    content: `
+      <p><b>Course Code / Ref:</b> 21910-2005</p>
+      <p><b>Meetings per Week:</b> 2 meetings per week</p>
+      <p><b>Hours per Week:</b> 3 hours per week</p>
+      <p><b>Class Sections / Group:</b> Voc. 1/5 Digital Business Technology</p>
+      <p><b>Student Enrollment:</b> 18 Students</p>
+      <p><b>Computer Studies & Description:</b> Foundational computer studies module focusing on structured data organization, advanced formulas, pivot table construction, and automated corporate data reporting.</p>
+    `
+  },
+  presentationPrograms: {
+    title: "Presentation Programs",
+    img: "https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=600&q=80",
+    content: `
+      <p><b>Course Code / Ref:</b> 21910-2006</p>
+      <p><b>Meetings per Week:</b> 2 meetings per week</p>
+      <p><b>Hours per Week:</b> 4 hours per week</p>
+      <p><b>Class Sections / Group:</b> Voc. 1/5 Digital Business Technology</p>
+      <p><b>Student Enrollment:</b> 18 Students</p>
+      <p><b>Computer Studies & Description:</b> Explores computer-aided graphic design, multimedia integration, visual information hierarchy, and professional business pitch delivery techniques.</p>
+    `
+  },
+  computerProgramming: {
+    title: "Computer Programming",
+    img: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=600&q=80",
+    content: `
+      <p><b>Course Code / Ref:</b> 21910-2010</p>
+      <p><b>Meetings per Week:</b> 2 meetings per week</p>
+      <p><b>Hours per Week:</b> 4 hours per week</p>
+      <p><b>Class Sections / Group:</b> Voc. 3/5 Digital Business Technology</p>
+      <p><b>Student Enrollment:</b> 33 Students</p>
+      <p><b>Computer Studies & Description:</b> Core computer science curriculum emphasizing logic structuring, syntax frameworks, algorithmic analysis, software debugging, and implementation testing.</p>
+    `
+  },
+  statisticalSoftware: {
+    title: "Statistical Software Packages",
+    img: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=600&q=80",
+    content: `
+      <p><b>Course Code / Ref:</b> 21910-2020</p>
+      <p><b>Meetings per Week:</b> 2 meetings per week</p>
+      <p><b>Hours per Week:</b> 4 hours per week</p>
+      <p><b>Class Sections / Group:</b> Voc. 3/5 Digital Business Technology</p>
+      <p><b>Student Enrollment:</b> 33 Students</p>
+      <p><b>Computer Studies & Description:</b> Leverages professional analytical software for quantitative data evaluation, hypothesis testing, statistical computations, and visual presentation of research results.</p>
+    `
+  },
+  plcActivity: {
+    title: "Professional Learning Community (PLC)",
+    img: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=600&q=80",
+    content: `
+      <p><b>Course Code / Ref:</b> MONDAY-PLC</p>
+      <p><b>Meetings per Week:</b> 1 session per week</p>
+      <p><b>Hours per Week:</b> 2 hours per week</p>
+      <p><b>Class Sections / Group:</b> Faculty &amp; Department Members</p>
+      <p><b>Computer Studies & Description:</b> Collaborative departmental sessions held every Monday to align technological curriculum frameworks, evaluate student performance metrics, and enhance pedagogical strategies.</p>
+    `
+  },
+  teacherBackground: {
+    title: "Faculty Professional Background & Certification Modules",
+    img: "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=600&q=80",
+    content: `
+      <p><b>Instructor Name:</b> Mr. Jose Cer Gapay Bundalian</p>
+      <p><b>Credentials:</b> BSIT, Prof. Ed., MBA, M.A Ed.</p>
+      <p><b>Specialization:</b> Computer Studies &amp; General Education</p>
+      <p><b>Completed Professional Development Modules (7 Categories):</b></p>
+      <ul>
+        <li><b>Module 1:</b> Global and Social Contextual Changes and Concepts of the Sufficiency Economy</li>
+        <li><b>Module 2:</b> Developmental Psychology, Educational Psychology, and Counseling Psychology for Analyzing and Developing Learners According to Their Potential</li>
+        <li><b>Module 3:</b> Subject Matter, Curriculum, Pedagogy, and Digital Technology for Learning Management</li>
+        <li><b>Module 4:</b> Learning Measurement and Evaluation, and Research for Solving Problems and Developing Learners</li>
+        <li><b>Module 5:</b> Thai and English Language Use for Communication and the Use of Digital Technology for Education</li>
+        <li><b>Module 6:</b> Design and Implementation of Educational Quality Assurance</li>
+        <li><b>Module 7:</b> Teacher Professional Spirit and Professional Ethics</li>
+      </ul>
+    `
+  }
+};
+
+function openModal(key){
+  const data = courseData[key];
+  document.getElementById("modalImg").src = data.img;
+  document.getElementById("modalTitle").innerText = data.title;
+  document.getElementById("modalBodyContent").innerHTML = data.content;
+  document.getElementById("modal").style.display = "block";
+}
+
+function openTeacherBackgroundModal(){
+  openModal('teacherBackground');
+}
+
+function closeModal(){
+  document.getElementById("modal").style.display = "none";
+}
+
+window.onclick = function(event) {
+  let modal = document.getElementById("modal");
+  if (event.target == modal) {
+    modal.style.display = "none";
+  }
+}
+</script>
+
+</body>
+</html>

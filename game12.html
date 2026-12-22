@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>VerbAction Arena: Animate &amp; Complete!</title>
+<style>
+  :root {
+    --bg1: #020617;
+    --bg2: #0f172a;
+    --card: rgba(9, 15, 34, 0.84);
+    --ink: #f8fafc;
+    --muted: #94a3b8;
+    --cyan: #22d3ee;
+    --purple: #a855f7;
+    --magenta: #e879f9;
+    --green: #34d399;
+    --green-bg: rgba(16, 185, 129, 0.16);
+    --red: #fb7185;
+    --red-bg: rgba(244, 63, 94, 0.16);
+    --amber: #fbbf24;
+    --border: rgba(34, 211, 238, 0.30);
+    --shadow: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 24px rgba(34, 211, 238, 0.12);
+    --radius: 20px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 16% 12%, rgba(34, 211, 238, 0.16), transparent 40%),
+      radial-gradient(circle at 84% 18%, rgba(168, 85, 247, 0.18), transparent 42%),
+      radial-gradient(circle at 50% 90%, rgba(232, 121, 249, 0.12), transparent 48%),
+      linear-gradient(160deg, #020617 0%, #090d24 52%, #030712 100%);
+    background-attachment: fixed;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(34, 211, 238, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(168, 85, 247, 0.045) 1px, transparent 1px);
+    background-size: 46px 46px;
+    mask-image: radial-gradient(circle at center, rgba(0,0,0,0.9), rgba(0,0,0,0.2));
+    z-index: 0;
+  }
+
+  .hidden { display: none !important; }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 12px 14px 28px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(9, 15, 34, 0.80);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 8px 14px;
+    box-shadow: 0 0 22px rgba(34, 211, 238, 0.12);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 900;
+    font-size: clamp(1rem, 2.4vw, 1.28rem);
+    letter-spacing: 0.01em;
+    color: #f8fafc;
+  }
+  .brand-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    font-size: 1.15rem;
+    color: #020617;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    box-shadow: 0 0 16px rgba(34, 211, 238, 0.45);
+  }
+  .top-actions { display: flex; align-items: center; gap: 8px; }
+
+  .icon-btn {
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    background: rgba(15, 23, 42, 0.88);
+    color: #e2e8f0;
+    border-radius: 12px;
+    padding: 7px 12px;
+    font-weight: 800;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .icon-btn:hover { background: rgba(30, 41, 59, 0.96); border-color: var(--cyan); }
+  .icon-btn:active { transform: scale(0.96); }
+
+  /* Buttons */
+  .btn {
+    border: none;
+    border-radius: 14px;
+    padding: 13px 22px;
+    font-weight: 900;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: transform 0.1s ease, filter 0.12s ease, box-shadow 0.15s ease;
+  }
+  .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn:active { transform: translateY(1px) scale(0.98); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    color: #020617;
+    box-shadow: 0 0 22px rgba(34, 211, 238, 0.36);
+  }
+  .btn-secondary {
+    background: rgba(30, 41, 59, 0.92);
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+  }
+
+  /* Glass Cards */
+  .card {
+    background: var(--card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    box-shadow: var(--shadow);
+  }
+
+  .hero { text-align: center; margin-bottom: 16px; }
+  .hero h1 {
+    margin: 0 0 6px;
+    font-size: clamp(1.7rem, 4.4vw, 2.55rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, var(--cyan), #f8fafc, var(--purple), var(--magenta));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero p { margin: 0; color: var(--muted); font-size: 0.98rem; font-weight: 500; }
+
+  .section-label {
+    font-size: 0.74rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #67e8f9;
+    margin: 14px 0 8px;
+  }
+
+  .mode-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 560px) { .mode-grid { grid-template-columns: 1fr; } }
+
+  .mode-card {
+    cursor: pointer;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 16px;
+    padding: 13px 15px;
+    background: rgba(15, 23, 42, 0.78);
+    color: #f8fafc;
+    text-align: left;
+    transition: all 0.15s ease;
+  }
+  .mode-card.active {
+    border-color: var(--cyan);
+    background: rgba(34, 211, 238, 0.14);
+    box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.22), 0 0 18px rgba(34, 211, 238, 0.18);
+  }
+  .mode-card strong { display: block; font-size: 0.98rem; margin-bottom: 2px; }
+  .mode-card span { font-size: 0.8rem; color: var(--muted); }
+
+  .names-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  @media (max-width: 560px) { .names-grid { grid-template-columns: 1fr; } }
+
+  .name-field label {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 800;
+    margin-bottom: 4px;
+    color: #cbd5e1;
+  }
+  .name-field input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    background: rgba(2, 6, 23, 0.84);
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #f8fafc;
+    outline: none;
+  }
+  .name-field input:focus { border-color: var(--cyan); box-shadow: 0 0 12px rgba(34, 211, 238, 0.25); }
+
+  .len-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .len-btn {
+    cursor: pointer;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    background: rgba(15, 23, 42, 0.8);
+    color: #e2e8f0;
+    border-radius: 12px;
+    padding: 8px 16px;
+    font-weight: 800;
+    font-size: 0.86rem;
+    transition: all 0.14s ease;
+  }
+  .len-btn.active {
+    border-color: var(--amber);
+    background: rgba(251, 191, 36, 0.18);
+    color: #fde68a;
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.2);
+  }
+
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 720px) { .cat-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 460px) { .cat-grid { grid-template-columns: 1fr; } }
+
+  .cat-btn {
+    cursor: pointer;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 16px;
+    padding: 12px;
+    background: rgba(15, 23, 42, 0.78);
+    color: #f8fafc;
+    text-align: left;
+    transition: all 0.14s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .cat-btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
+  .cat-btn.active {
+    border-color: var(--magenta);
+    background: rgba(168, 85, 247, 0.20);
+    box-shadow: 0 0 0 2px rgba(232, 121, 249, 0.26), 0 0 18px rgba(168, 85, 247, 0.2);
+  }
+  .cat-btn .cat-top { display: flex; justify-content: space-between; font-weight: 900; font-size: 0.85rem; }
+  .cat-btn .cat-name { font-weight: 800; font-size: 0.94rem; color: #f8fafc; }
+  .cat-btn .cat-desc { font-size: 0.75rem; color: var(--muted); }
+
+  /* HUD */
+  .hud {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+  @media (max-width: 640px) {
+    .hud { grid-template-columns: 1fr 1fr; }
+    .hud-mid { grid-column: 1 / -1; order: -1; }
+  }
+  .player-pill {
+    background: rgba(9, 15, 34, 0.84);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 16px;
+    padding: 9px 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: all 0.18s ease;
+  }
+  .player-pill.turn-p1 {
+    border-color: var(--cyan);
+    background: rgba(6, 182, 212, 0.16);
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.25);
+  }
+  .player-pill.turn-p2 {
+    border-color: var(--magenta);
+    background: rgba(232, 121, 249, 0.16);
+    box-shadow: 0 0 18px rgba(232, 121, 249, 0.25);
+  }
+  .p-name { font-weight: 900; font-size: 0.92rem; display: flex; align-items: center; gap: 6px; color: #f8fafc; }
+  .turn-dot {
+    font-size: 0.64rem;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 999px;
+    color: #020617;
+    text-transform: uppercase;
+  }
+  .p-stats { font-size: 0.75rem; color: #cbd5e1; font-weight: 700; }
+  .p-score { font-size: 1.3rem; font-weight: 900; color: var(--amber); }
+
+  .hud-mid {
+    text-align: center;
+    background: rgba(9, 15, 34, 0.84);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 14px;
+    font-weight: 900;
+    font-size: 0.86rem;
+    color: #e2e8f0;
+    min-width: 126px;
+  }
+
+  /* Animation Stage */
+  .stage-wrap {
+    position: relative;
+    background: #030712;
+    border: 2px solid rgba(34, 211, 238, 0.45);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 0 30px rgba(34, 211, 238, 0.18), 0 14px 36px rgba(0, 0, 0, 0.55);
+    width: 100%;
+    height: clamp(220px, 34vh, 330px);
+  }
+  canvas#stageCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .stage-badges {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .cue-badge {
+    background: rgba(9, 15, 34, 0.88);
+    border: 1px solid rgba(34, 211, 238, 0.5);
+    color: #67e8f9;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.25);
+  }
+  .stage-controls { pointer-events: auto; display: flex; gap: 6px; }
+  .mini-btn {
+    border: 1px solid rgba(34, 211, 238, 0.4);
+    background: rgba(9, 15, 34, 0.88);
+    color: #f8fafc;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .mini-btn:hover { background: rgba(30, 41, 59, 0.96); border-color: var(--cyan); }
+  .mini-btn.active { background: rgba(251, 191, 36, 0.24); border-color: var(--amber); color: #fde68a; }
+
+  /* Question & Options */
+  .quiz-card {
+    background: var(--card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+  .sentence-box {
+    text-align: center;
+    font-size: clamp(1.15rem, 2.6vw, 1.56rem);
+    font-weight: 800;
+    line-height: 1.42;
+    padding: 8px 8px 16px;
+    color: #f8fafc;
+  }
+  .blank-slot {
+    display: inline-block;
+    min-width: 118px;
+    border-bottom: 4px solid var(--cyan);
+    color: #67e8f9;
+    padding: 0 10px;
+    margin: 0 4px;
+    border-radius: 6px 6px 0 0;
+    background: rgba(34, 211, 238, 0.14);
+  }
+  .blank-slot.ok { border-color: var(--green); color: #6ee7b7; background: var(--green-bg); }
+  .blank-slot.bad { border-color: var(--red); color: #fda4af; background: var(--red-bg); }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 560px) { .options-grid { grid-template-columns: 1fr; } }
+
+  .opt-btn {
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 16px;
+    padding: 14px 16px;
+    font-size: clamp(0.98rem, 2.2vw, 1.15rem);
+    font-weight: 900;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    transition: transform 0.1s ease, filter 0.12s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+  .opt-btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-2px); }
+  .opt-btn:active:not(:disabled) { transform: translateY(1px); }
+  .opt-btn:disabled { cursor: default; }
+  .opt-c0 { background: linear-gradient(135deg, #0284c7, #22d3ee); }
+  .opt-c1 { background: linear-gradient(135deg, #7c3aed, #c084fc); }
+  .opt-c2 { background: linear-gradient(135deg, #c026d3, #f472b6); }
+  .opt-c3 { background: linear-gradient(135deg, #059669, #34d399); }
+  .opt-btn.correct {
+    background: linear-gradient(135deg, #059669, #34d399) !important;
+    box-shadow: 0 0 0 3px #6ee7b7, 0 0 22px rgba(52, 211, 153, 0.45);
+  }
+  .opt-btn.wrong {
+    background: linear-gradient(135deg, #be123c, #fb7185) !important;
+    opacity: 0.92;
+  }
+  .opt-btn.dim { opacity: 0.36; }
+  .opt-key {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: rgba(2, 6, 23, 0.35);
+    display: grid;
+    place-items: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+
+  /* Feedback */
+  .feedback {
+    margin-top: 14px;
+    border-radius: 16px;
+    padding: 13px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .feedback.ok { background: var(--green-bg); border: 1px solid var(--green); color: #d1fae5; }
+  .feedback.bad { background: var(--red-bg); border: 1px solid var(--red); color: #ffe4e6; }
+  .fb-title { font-weight: 900; font-size: 1rem; margin-bottom: 2px; }
+  .fb-tip { font-size: 0.87rem; font-weight: 600; opacity: 0.95; }
+
+  .kbd-hint {
+    text-align: center;
+    font-size: 0.75rem;
+    color: #94a3b8;
+    font-weight: 600;
+    margin-top: 8px;
+  }
+
+  /* Summary */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 18px 0;
+  }
+  @media (max-width: 560px) { .summary-grid { grid-template-columns: 1fr; } }
+  .sum-box {
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 18px;
+    padding: 16px;
+    background: rgba(15, 23, 42, 0.84);
+    text-align: center;
+  }
+  .sum-box.winner {
+    border-color: var(--amber);
+    background: rgba(251, 191, 36, 0.12);
+    box-shadow: 0 0 24px rgba(251, 191, 36, 0.22);
+  }
+  .sum-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.92rem;
+    font-weight: 700;
+    padding: 5px 0;
+    border-bottom: 1px dashed rgba(148, 163, 184, 0.28);
+  }
+  .sum-line:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">🎬</div>
+      <span>VerbAction Arena</span>
+    </div>
+    <div class="top-actions">
+      <button id="btnHome" class="icon-btn hidden" type="button">🏠 Menu</button>
+      <button id="btnMute" class="icon-btn" type="button" aria-label="Toggle Sound">🔊 Sound</button>
+    </div>
+  </header>
+
+  <!-- START SCREEN -->
+  <main id="startScreen" class="card">
+    <div class="hero">
+      <h1>Animate &amp; Complete!</h1>
+      <p>Watch the cyber character perform the action verb, then complete the sentence below!</p>
+    </div>
+
+    <div class="section-label">1. Choose Game Mode</div>
+    <div class="mode-grid">
+      <button id="mode1P" class="mode-card active" type="button">
+        <strong>👤 1 Player</strong>
+        <span>Solo practice with streaks &amp; accuracy tracking</span>
+      </button>
+      <button id="mode2P" class="mode-card" type="button">
+        <strong>👥 2 Players (Turn-Based)</strong>
+        <span>Head-to-head battle! Alternate turns.</span>
+      </button>
+    </div>
+
+    <div class="names-grid">
+      <div class="name-field">
+        <label for="inputP1">Player 1 Name</label>
+        <input id="inputP1" type="text" value="Player 1" maxlength="16" />
+      </div>
+      <div class="name-field hidden" id="p2NameWrap">
+        <label for="inputP2">Player 2 Name</label>
+        <input id="inputP2" type="text" value="Player 2" maxlength="16" />
+      </div>
+    </div>
+
+    <div class="section-label">2. Round Length (Questions Per Player)</div>
+    <div class="len-row" id="lenRow">
+      <button class="len-btn" data-len="5" type="button">5 Questions</button>
+      <button class="len-btn active" data-len="10" type="button">10 Questions</button>
+      <button class="len-btn" data-len="15" type="button">15 Questions</button>
+    </div>
+
+    <div class="section-label">3. Select Verb Category (Basic → Advanced)</div>
+    <div id="categoryGrid" class="cat-grid"></div>
+
+    <div style="margin-top:18px;display:flex;justify-content:center;">
+      <button id="btnStart" class="btn btn-primary" type="button" style="width:min(360px,100%);font-size:1.1rem;padding:15px 28px;">
+        🚀 START GAME
+      </button>
+    </div>
+  </main>
+
+  <!-- GAME SCREEN -->
+  <section id="gameScreen" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+    <!-- HUD -->
+    <div class="hud">
+      <div id="hudP1" class="player-pill turn-p1">
+        <div>
+          <div class="p-name">
+            <span id="hudP1Name">Player 1</span>
+            <span id="hudP1Turn" class="turn-dot" style="background:var(--cyan);">Turn</span>
+          </div>
+          <div id="hudP1Stats" class="p-stats">🔥 0 &bull; 0% acc</div>
+        </div>
+        <div id="hudP1Score" class="p-score">0</div>
+      </div>
+
+      <div class="hud-mid">
+        <div id="hudQCount" style="color:var(--cyan);font-size:0.98rem;">Q 1 / 10</div>
+        <div id="hudCatLabel" style="font-size:0.68rem;color:#94a3b8;">Level 1</div>
+      </div>
+
+      <div id="hudP2" class="player-pill hidden">
+        <div>
+          <div class="p-name">
+            <span id="hudP2Name">Player 2</span>
+            <span id="hudP2Turn" class="turn-dot hidden" style="background:var(--magenta);">Turn</span>
+          </div>
+          <div id="hudP2Stats" class="p-stats">🔥 0 &bull; 0% acc</div>
+        </div>
+        <div id="hudP2Score" class="p-score">0</div>
+      </div>
+    </div>
+
+    <!-- TOP: ACTION ANIMATION STAGE -->
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="stageCanvas"></canvas>
+      <div class="stage-badges">
+        <div id="cueBadge" class="cue-badge">🌱 Level 1 &bull; Present Continuous</div>
+        <div class="stage-controls">
+          <button id="btnSlow" class="mini-btn" type="button">🐢 Slow-Mo</button>
+          <button id="btnReplay" class="mini-btn" type="button">🔄 Replay</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM: COMPLETE THE SENTENCE & OPTIONS -->
+    <div class="quiz-card">
+      <div id="sentenceBox" class="sentence-box">Loading sentence...</div>
+      <div id="optionsGrid" class="options-grid"></div>
+
+      <div id="feedbackBar" class="feedback hidden">
+        <div>
+          <div id="fbTitle" class="fb-title"></div>
+          <div id="fbTip" class="fb-tip"></div>
+        </div>
+        <button id="btnNext" class="btn btn-primary" type="button">Next →</button>
+      </div>
+
+      <div class="kbd-hint">Keyboard: press <b>1–4</b> or <b>A–D</b> to answer &bull; <b>Enter</b> or <b>Space</b> for Next</div>
+    </div>
+  </section>
+
+  <!-- SUMMARY SCREEN -->
+  <section id="summaryScreen" class="card hidden" style="text-align:center;">
+    <div style="font-size:3rem;">🏆</div>
+    <h2 id="sumTitle" style="margin:4px 0 4px;font-size:2rem;font-weight:900;">Great Job!</h2>
+    <p id="sumSub" style="margin:0;color:var(--muted);font-weight:600;"></p>
+    <div id="sumGrid" class="summary-grid"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+      <button id="btnPlayAgain" class="btn btn-primary" type="button">🔁 Play Again</button>
+      <button id="btnChangeCat" class="btn btn-secondary" type="button">📚 Change Category</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+
+  // =========================================================
+  // 1. SAFE SYNTHESIZED WEB AUDIO API SOUND EFFECTS
+  // =========================================================
+  const sfx = {
+    ctx: null,
+    muted: false,
+    init() {
+      try {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      } catch (e) {}
+    },
+    tone(freq, dur, type = 'sine', vol = 0.08, slide = 0) {
+      try {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      } catch (e) {}
+    },
+    click() { this.tone(520, 0.055, 'sine', 0.05, 90); },
+    correct() {
+      this.tone(587, 0.12, 'triangle', 0.08);
+      setTimeout(() => this.tone(880, 0.18, 'triangle', 0.09), 90);
+    },
+    wrong() { this.tone(190, 0.25, 'sawtooth', 0.08, -60); },
+    fanfare() {
+      [523, 659, 784, 1046].forEach((f, i) => {
+        setTimeout(() => this.tone(f, 0.22, 'triangle', 0.085), i * 95);
+      });
+    }
+  };
+
+  // =========================================================
+  // 2. CATEGORIES & 50 ACTION VERBS (BASIC → ADVANCED)
+  // =========================================================
+  const CATEGORIES = [
+    { id: 1, icon: '🌱', label: 'Level 1', name: 'Basic Everyday Actions', desc: 'run, jump, eat, sleep, swim...' },
+    { id: 2, icon: '⚽', label: 'Level 2', name: 'Play & Movement', desc: 'kick, throw, catch, climb, spin...' },
+    { id: 3, icon: '🎨', label: 'Level 3', name: 'Daily Routines & Skills', desc: 'cook, paint, sing, type, juggle...' },
+    { id: 4, icon: '🎭', label: 'Level 4', name: 'Expressive & Social', desc: 'whisper, celebrate, shrug, salute...' },
+    { id: 5, icon: '🚀', label: 'Level 5', name: 'Advanced & Academic', desc: 'analyze, construct, excavate, launch...' },
+    { id: 0, icon: '🎲', label: 'Mixed',   name: 'Mixed Challenge', desc: 'Random verbs from all 5 levels!' }
+  ];
+
+  const VERBS = [
+    // Level 1: Basic Everyday Actions (10)
+    { id: 'run',   cat: 1, tense: 'Present Continuous', sentence: 'The cyber runner is ___ down the track.', opts: ['running', 'sleeping', 'reading', 'eating'], ans: 0, tip: 'Double the final "n" before adding -ing: run → running.' },
+    { id: 'jump',  cat: 1, tense: 'Present Continuous', sentence: 'Look! She is ___ high into the air.', opts: ['jumping', 'sitting', 'drinking', 'swimming'], ans: 0, tip: 'Add -ing directly to the base verb: jump → jumping.' },
+    { id: 'eat',   cat: 1, tense: 'Present Continuous', sentence: 'He is ___ a crisp red apple right now.', opts: ['eating', 'running', 'clapping', 'waving'], ans: 0, tip: 'Use "is + verb-ing" for actions happening right now.' },
+    { id: 'drink', cat: 1, tense: 'Simple Present',     sentence: 'Every morning, she ___ fresh water.', opts: ['drinks', 'sleeps', 'jumps', 'dances'], ans: 0, tip: 'With "he/she/it" in Simple Present, add -s: drink → drinks.' },
+    { id: 'sleep', cat: 1, tense: 'Present Continuous', sentence: 'Shh! The tired pilot is ___ peacefully.', opts: ['sleeping', 'jumping', 'clapping', 'running'], ans: 0, tip: 'Present Continuous describes an ongoing action: is sleeping.' },
+    { id: 'wave',  cat: 1, tense: 'Base Form',          sentence: 'Please ___ hello to your teammate!', opts: ['wave', 'swim', 'sleep', 'eat'], ans: 0, tip: 'After "Please", use the base form of the verb: wave.' },
+    { id: 'clap',  cat: 1, tense: 'Simple Past',        sentence: 'After the show, everyone ___ loudly.', opts: ['clapped', 'swam', 'slept', 'read'], ans: 0, tip: 'Double the "p" for short vowel + consonant verbs: clap → clapped.' },
+    { id: 'dance', cat: 1, tense: 'Present Continuous', sentence: 'They are ___ to the neon beat.', opts: ['dancing', 'sleeping', 'drinking', 'reading'], ans: 0, tip: 'Drop the silent "e" before adding -ing: dance → dancing.' },
+    { id: 'swim',  cat: 1, tense: 'Present Continuous', sentence: 'Look at the glowing waves — he is ___ fast.', opts: ['swimming', 'clapping', 'eating', 'waving'], ans: 0, tip: 'Double the final "m" before adding -ing: swim → swimming.' },
+    { id: 'read',  cat: 1, tense: 'Simple Present',     sentence: 'She ___ a sci-fi book every night.', opts: ['reads', 'jumps', 'swims', 'claps'], ans: 0, tip: 'Simple Present describes regular habits: she reads.' },
+
+    // Level 2: Play & Movement (10)
+    { id: 'kick',    cat: 2, tense: 'Simple Past',        sentence: 'Yesterday, she ___ the ball across the field.', opts: ['kicked', 'climbed', 'spun', 'hopped'], ans: 0, tip: 'Regular verbs take -ed in Simple Past: kick → kicked.' },
+    { id: 'throw',   cat: 2, tense: 'Present Continuous', sentence: 'He is ___ the red sphere straight ahead.', opts: ['throwing', 'catching', 'riding', 'skating'], ans: 0, tip: 'Opposite of catch! Base form: throw → throwing.' },
+    { id: 'catch',   cat: 2, tense: 'Base Form',          sentence: 'Watch closely and ___ the incoming ball!', opts: ['catch', 'throw', 'climb', 'spin'], ans: 0, tip: 'Imperative sentences use the base form: catch.' },
+    { id: 'climb',   cat: 2, tense: 'Present Continuous', sentence: 'The explorer is ___ up the tall ladder.', opts: ['climbing', 'skating', 'hopping', 'bouncing'], ans: 0, tip: 'The "b" in climb is silent, and -ing adds directly.' },
+    { id: 'ride',    cat: 2, tense: 'Present Continuous', sentence: 'She is ___ her sleek bike through the grid.', opts: ['riding', 'catching', 'climbing', 'stretching'], ans: 0, tip: 'Drop the silent "e" before -ing: ride → riding.' },
+    { id: 'skate',   cat: 2, tense: 'Simple Present',     sentence: 'He ___ smoothly on the hoverboard deck.', opts: ['skates', 'climbs', 'throws', 'hops'], ans: 0, tip: 'Third-person singular takes -s: he skates.' },
+    { id: 'bounce',  cat: 2, tense: 'Present Continuous', sentence: 'Look! The energy ball is ___ up and down.', opts: ['bouncing', 'climbing', 'riding', 'spinning'], ans: 0, tip: 'Drop the final "e" before -ing: bounce → bouncing.' },
+    { id: 'stretch', cat: 2, tense: 'Base Form',          sentence: 'Always ___ your arms before a big sprint.', opts: ['stretch', 'throw', 'kick', 'skate'], ans: 0, tip: 'Use the base verb after adverbs like "always" in instructions.' },
+    { id: 'spin',    cat: 2, tense: 'Present Continuous', sentence: 'Whoa! She is ___ around in a full circle.', opts: ['spinning', 'catching', 'climbing', 'bouncing'], ans: 0, tip: 'Double the final "n" before -ing: spin → spinning.' },
+    { id: 'hop',     cat: 2, tense: 'Simple Past',        sentence: 'On one foot, the robot ___ over the line.', opts: ['hopped', 'threw', 'rode', 'caught'], ans: 0, tip: 'Double the "p" for Simple Past: hop → hopped.' },
+
+    // Level 3: Daily Routines & Skills (10)
+    { id: 'cook',       cat: 3, tense: 'Present Continuous', sentence: 'The chef is ___ dinner in a hot pan.', opts: ['cooking', 'painting', 'sweeping', 'fixing'], ans: 0, tip: 'Use "is + verb-ing" to describe a live kitchen action.' },
+    { id: 'paint',      cat: 3, tense: 'Present Continuous', sentence: 'She is ___ a colorful mural on the canvas.', opts: ['painting', 'typing', 'watering', 'juggling'], ans: 0, tip: 'Add -ing directly: paint → painting.' },
+    { id: 'sing',       cat: 3, tense: 'Simple Present',     sentence: 'Every evening, he ___ into the microphone.', opts: ['sings', 'cooks', 'sweeps', 'fixes'], ans: 0, tip: 'Third-person singular takes -s: he sings.' },
+    { id: 'type',       cat: 3, tense: 'Present Continuous', sentence: 'She is ___ code quickly on the holographic keyboard.', opts: ['typing', 'cooking', 'watering', 'building'], ans: 0, tip: 'Drop the silent "e" before -ing: type → typing.' },
+    { id: 'sweep',      cat: 3, tense: 'Base Form',          sentence: 'Don’t forget to ___ the cyber floor clean!', opts: ['sweep', 'sing', 'paint', 'type'], ans: 0, tip: 'After "to" (infinitive), always use the base verb: sweep.' },
+    { id: 'water',      cat: 3, tense: 'Simple Present',     sentence: 'He ___ the glowing plants twice a week.', opts: ['waters', 'paints', 'fixes', 'juggles'], ans: 0, tip: '"Water" can be both a noun and an action verb!' },
+    { id: 'fix',        cat: 3, tense: 'Present Continuous', sentence: 'The engineer is ___ the panel with a wrench.', opts: ['fixing', 'cooking', 'sweeping', 'singing'], ans: 0, tip: 'Do NOT double "x" before -ing: fix → fixing.' },
+    { id: 'juggle',     cat: 3, tense: 'Present Continuous', sentence: 'Amazing! She is ___ three glowing spheres.', opts: ['juggling', 'typing', 'watering', 'building'], ans: 0, tip: 'Drop the silent "e" before -ing: juggle → juggling.' },
+    { id: 'photograph', cat: 3, tense: 'Simple Past',        sentence: 'Yesterday, he ___ the neon skyline.', opts: ['photographed', 'cooked', 'swept', 'fixed'], ans: 0, tip: 'Regular verb in Simple Past: photograph → photographed.' },
+    { id: 'build',      cat: 3, tense: 'Present Continuous', sentence: 'Look! She is ___ a tall stack of blocks.', opts: ['building', 'juggling', 'painting', 'singing'], ans: 0, tip: 'Note the irregular past of build is "built", while -ing is "building".' },
+
+    // Level 4: Expressive & Social (10)
+    { id: 'whisper',   cat: 4, tense: 'Present Continuous', sentence: 'She is ___ a secret into her friend’s ear.', opts: ['whispering', 'shouting', 'laughing', 'saluting'], ans: 0, tip: 'Whisper means to speak very softly; opposite of shout.' },
+    { id: 'shout',     cat: 4, tense: 'Simple Past',        sentence: 'He ___ excitedly from across the arena!', opts: ['shouted', 'whispered', 'yawned', 'bowed'], ans: 0, tip: 'Regular past tense: shout → shouted.' },
+    { id: 'celebrate', cat: 4, tense: 'Present Continuous', sentence: 'They are ___ the victory with neon confetti!', opts: ['celebrating', 'shrugging', 'yawning', 'inspecting'], ans: 0, tip: 'Drop the final "e" before -ing: celebrate → celebrating.' },
+    { id: 'shrug',     cat: 4, tense: 'Simple Past',        sentence: 'She didn’t know the answer, so she ___ her shoulders.', opts: ['shrugged', 'saluted', 'laughed', 'shouted'], ans: 0, tip: 'Double the "g" for Simple Past: shrug → shrugged.' },
+    { id: 'yawn',      cat: 4, tense: 'Present Continuous', sentence: 'It is late, and the pilot is ___ widely.', opts: ['yawning', 'celebrating', 'balancing', 'saluting'], ans: 0, tip: 'Yawn is both a verb and a noun describing a sleepy reflex.' },
+    { id: 'laugh',     cat: 4, tense: 'Simple Present',     sentence: 'He always ___ at clever word jokes.', opts: ['laughs', 'whispers', 'shrugs', 'bows'], ans: 0, tip: 'Pronounce "gh" in laugh like an "f" sound!' },
+    { id: 'inspect',   cat: 4, tense: 'Present Continuous', sentence: 'The detective is ___ the clue with a lens.', opts: ['inspecting', 'celebrating', 'yawning', 'laughing'], ans: 0, tip: 'Inspect means to examine closely and carefully.' },
+    { id: 'balance',   cat: 4, tense: 'Present Continuous', sentence: 'She is ___ carefully on one foot.', opts: ['balancing', 'whispering', 'shouting', 'saluting'], ans: 0, tip: 'Drop the silent "e" before -ing: balance → balancing.' },
+    { id: 'salute',    cat: 4, tense: 'Base Form',          sentence: 'Every cadet must ___ the commander smartly.', opts: ['salute', 'yawn', 'shrug', 'laugh'], ans: 0, tip: 'After modal verbs like "must", use the base verb.' },
+    { id: 'bow',       cat: 4, tense: 'Simple Past',        sentence: 'After the applause, the artist ___ politely.', opts: ['bowed', 'shouted', 'balanced', 'inspected'], ans: 0, tip: 'Regular verb in Simple Past: bow → bowed.' },
+
+    // Level 5: Advanced Dynamic & Academic (10)
+    { id: 'analyze',   cat: 5, tense: 'Present Continuous', sentence: 'The scientist is ___ the glowing data chart.', opts: ['analyzing', 'sprinting', 'excavating', 'sculpting'], ans: 0, tip: 'Drop the "e" before -ing: analyze → analyzing.' },
+    { id: 'construct', cat: 5, tense: 'Simple Past',        sentence: 'Engineers ___ a modular steel tower overnight.', opts: ['constructed', 'navigated', 'meditated', 'conducted'], ans: 0, tip: 'Construct is a formal synonym for build.' },
+    { id: 'navigate',  cat: 5, tense: 'Present Continuous', sentence: 'She is ___ across the sector using a holo-compass.', opts: ['navigating', 'sculpting', 'launching', 'broadcasting'], ans: 0, tip: 'Navigate means to plan and steer a route accurately.' },
+    { id: 'sprint',    cat: 5, tense: 'Present Continuous', sentence: 'He is ___ at maximum speed past the grid!', opts: ['sprinting', 'meditating', 'conducting', 'analyzing'], ans: 0, tip: 'Sprint means to run at full speed over a short distance.' },
+    { id: 'meditate',  cat: 5, tense: 'Base Form',          sentence: 'Take a deep breath and ___ calmly for a moment.', opts: ['meditate', 'excavate', 'sprint', 'launch'], ans: 0, tip: 'Drop the "e" only when adding -ing (meditating), not in base form.' },
+    { id: 'excavate',  cat: 5, tense: 'Present Continuous', sentence: 'The crew is ___ ancient relics beneath the surface.', opts: ['excavating', 'broadcasting', 'conducting', 'navigating'], ans: 0, tip: 'Excavate means to dig out earth carefully to uncover something.' },
+    { id: 'conduct',   cat: 5, tense: 'Present Continuous', sentence: 'The maestro is ___ the symphony with a baton.', opts: ['conducting', 'sculpting', 'sprinting', 'excavating'], ans: 0, tip: 'Conduct can mean leading an orchestra or carrying out an experiment.' },
+    { id: 'sculpt',    cat: 5, tense: 'Simple Past',        sentence: 'She ___ a futuristic statue from bright marble.', opts: ['sculpted', 'sprinted', 'navigated', 'broadcast'], ans: 0, tip: 'Regular verb: sculpt → sculpted.' },
+    { id: 'broadcast', cat: 5, tense: 'Present Continuous', sentence: 'The anchor is ___ live across the galaxy!', opts: ['broadcasting', 'meditating', 'excavating', 'sculpting'], ans: 0, tip: 'The past tense of broadcast is also "broadcast" (irregular!).' },
+    { id: 'launch',    cat: 5, tense: 'Base Form',          sentence: 'Three, two, one — ___ the rocket now!', opts: ['launch', 'sculpt', 'analyze', 'meditate'], ans: 0, tip: 'Launch means to send a rocket, ship, or new project upward/forward.' }
+  ];
+
+  // =========================================================
+  // 3. GAME STATE & HELPERS
+  // =========================================================
+  let isTwoPlayer = false;
+  let selectedCat = 1;
+  let roundLength = 10;
+  let quizList = [];
+  let qIndex = 0;
+  let currentVerb = VERBS[0];
+  let currentTurn = 0; // 0 = P1, 1 = P2
+  let answered = false;
+  let slowMo = false;
+  let animTime = 0;
+  let players = [];
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function buildCategoriesUI() {
+    const grid = $('categoryGrid');
+    grid.innerHTML = '';
+    CATEGORIES.forEach((c) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cat-btn' + (c.id === selectedCat ? ' active' : '');
+      btn.innerHTML = `
+        <div class="cat-top"><span>${c.icon} ${c.label}</span></div>
+        <div class="cat-name">${c.name}</div>
+        <div class="cat-desc">${c.desc}</div>`;
+      btn.onclick = () => {
+        selectedCat = c.id;
+        buildCategoriesUI();
+        sfx.init();
+        sfx.click();
+      };
+      grid.appendChild(btn);
+    });
+  }
+
+  function buildQuestionPool() {
+    let pool = selectedCat === 0 ? VERBS.slice() : VERBS.filter((v) => v.cat === selectedCat);
+    const totalNeeded = isTwoPlayer ? roundLength * 2 : roundLength;
+    let out = [];
+    while (out.length < totalNeeded) {
+      out = out.concat(shuffle(pool));
+    }
+    return out.slice(0, totalNeeded);
+  }
+
+  function updateHUD() {
+    const p1 = players[0];
+    const p2 = players[1];
+    const acc1 = p1.attempts ? Math.round((p1.correct / p1.attempts) * 100) : 0;
+    $('hudP1Name').textContent = p1.name;
+    $('hudP1Score').textContent = p1.score;
+    $('hudP1Stats').textContent = `🔥 ${p1.streak} • ${acc1}% acc`;
+    $('hudP1').classList.toggle('turn-p1', currentTurn === 0);
+    $('hudP1Turn').classList.toggle('hidden', currentTurn !== 0);
+
+    if (isTwoPlayer && p2) {
+      const acc2 = p2.attempts ? Math.round((p2.correct / p2.attempts) * 100) : 0;
+      $('hudP2').classList.remove('hidden');
+      $('hudP2Name').textContent = p2.name;
+      $('hudP2Score').textContent = p2.score;
+      $('hudP2Stats').textContent = `🔥 ${p2.streak} • ${acc2}% acc`;
+      $('hudP2').classList.toggle('turn-p2', currentTurn === 1);
+      $('hudP2Turn').classList.toggle('hidden', currentTurn !== 1);
+    } else {
+      $('hudP2').classList.add('hidden');
+    }
+
+    const catObj = CATEGORIES.find((c) => c.id === selectedCat) || CATEGORIES[0];
+    $('hudQCount').textContent = `Q ${Math.min(qIndex + 1, quizList.length)} / ${quizList.length}`;
+    $('hudCatLabel').textContent = `${catObj.icon} ${catObj.label}`;
+  }
+
+  function startGame() {
+    sfx.init();
+    sfx.click();
+    const n1 = $('inputP1').value.trim() || 'Player 1';
+    const n2 = $('inputP2').value.trim() || 'Player 2';
+    players = [{ name: n1, score: 0, streak: 0, bestStreak: 0, correct: 0, attempts: 0 }];
+    if (isTwoPlayer) {
+      players.push({ name: n2, score: 0, streak: 0, bestStreak: 0, correct: 0, attempts: 0 });
+    }
+    quizList = buildQuestionPool();
+    qIndex = 0;
+    currentTurn = 0;
+    answered = false;
+
+    $('startScreen').classList.add('hidden');
+    $('summaryScreen').classList.add('hidden');
+    $('gameScreen').classList.remove('hidden');
+    $('btnHome').classList.remove('hidden');
+
+    resizeCanvas();
+    loadQuestion();
+  }
+
+  function loadQuestion() {
+    if (qIndex >= quizList.length) {
+      showSummary();
+      return;
+    }
+    answered = false;
+    animTime = 0;
+    currentVerb = quizList[qIndex];
+    const catObj = CATEGORIES.find((c) => c.id === currentVerb.cat) || CATEGORIES[0];
+    $('cueBadge').textContent = `${catObj.icon} ${catObj.label} • ${currentVerb.tense}`;
+    $('feedbackBar').classList.add('hidden');
+
+    const parts = currentVerb.sentence.split('___');
+    $('sentenceBox').innerHTML = `${parts[0] || ''}<span id="blankSlot" class="blank-slot">_____</span>${parts[1] || ''}`;
+
+    // Shuffle options cleanly while tracking correct answer
+    const indexed = currentVerb.opts.map((text, idx) => ({ text, isCorrect: idx === currentVerb.ans }));
+    const shuffled = shuffle(indexed);
+
+    const grid = $('optionsGrid');
+    grid.innerHTML = '';
+    shuffled.forEach((item, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `opt-btn opt-c${i}`;
+      btn.dataset.correct = item.isCorrect ? '1' : '0';
+      btn.dataset.text = item.text;
+      btn.innerHTML = `<span class="opt-key">${i + 1}</span><span>${item.text}</span>`;
+      btn.onclick = () => selectAnswer(btn, item.isCorrect, item.text);
+      grid.appendChild(btn);
+    });
+
+    updateHUD();
+  }
+
+  function selectAnswer(btn, isCorrect, text) {
+    if (answered) return;
+    answered = true;
+    sfx.init();
+
+    const p = players[currentTurn];
+    p.attempts++;
+
+    const allBtns = Array.from($('optionsGrid').children);
+    let correctText = text;
+    allBtns.forEach((b) => {
+      b.disabled = true;
+      if (b.dataset.correct === '1') {
+        correctText = b.dataset.text;
+        b.classList.add('correct');
+      } else if (b === btn && !isCorrect) {
+        b.classList.add('wrong');
+      } else {
+        b.classList.add('dim');
+      }
+    });
+
+    const slot = $('blankSlot');
+    const fb = $('feedbackBar');
+    fb.classList.remove('hidden', 'ok', 'bad');
+
+    if (isCorrect) {
+      sfx.correct();
+      p.correct++;
+      p.streak++;
+      if (p.streak > p.bestStreak) p.bestStreak = p.streak;
+      const bonus = Math.min(100, (p.streak - 1) * 20);
+      const pts = 100 + bonus;
+      p.score += pts;
+      slot.textContent = text;
+      slot.classList.add('ok');
+      fb.classList.add('ok');
+      $('fbTitle').textContent = bonus > 0 ? `Correct! +${pts} pts (🔥 Streak bonus +${bonus})` : `Correct! +${pts} pts`;
+    } else {
+      sfx.wrong();
+      p.streak = 0;
+      slot.textContent = correctText;
+      slot.classList.add('bad');
+      fb.classList.add('bad');
+      $('fbTitle').textContent = `Not quite! The correct verb is "${correctText}".`;
+    }
+    $('fbTip').textContent = `💡 Tip: ${currentVerb.tip}`;
+    updateHUD();
+  }
+
+  function nextQuestion() {
+    if (!answered) return;
+    sfx.click();
+    qIndex++;
+    if (isTwoPlayer) currentTurn = (currentTurn + 1) % 2;
+    loadQuestion();
+  }
+
+  function showSummary() {
+    sfx.fanfare();
+    $('gameScreen').classList.add('hidden');
+    $('summaryScreen').classList.remove('hidden');
+
+    const grid = $('sumGrid');
+    grid.innerHTML = '';
+
+    if (isTwoPlayer) {
+      const [p1, p2] = players;
+      const tie = p1.score === p2.score;
+      const p1Win = p1.score > p2.score;
+      $('sumTitle').textContent = tie ? "It's a Tie!" : (p1Win ? `${p1.name} Wins!` : `${p2.name} Wins!`);
+      $('sumSub').textContent = 'Awesome head-to-head battle in VerbAction Arena!';
+
+      [p1, p2].forEach((p, i) => {
+        const isW = !tie && ((i === 0 && p1Win) || (i === 1 && !p1Win));
+        const acc = p.attempts ? Math.round((p.correct / p.attempts) * 100) : 0;
+        const box = document.createElement('div');
+        box.className = 'sum-box' + (isW ? ' winner' : '');
+        box.innerHTML = `
+          <div style="font-size:1.25rem;font-weight:900;margin-bottom:8px;">${isW ? '👑 ' : ''}${p.name}</div>
+          <div class="sum-line"><span>Score</span><b>${p.score} pts</b></div>
+          <div class="sum-line"><span>Correct</span><b>${p.correct} / ${p.attempts}</b></div>
+          <div class="sum-line"><span>Accuracy</span><b>${acc}%</b></div>
+          <div class="sum-line"><span>Best Streak</span><b>🔥 ${p.bestStreak}</b></div>`;
+        grid.appendChild(box);
+      });
+    } else {
+      const p = players[0];
+      const acc = p.attempts ? Math.round((p.correct / p.attempts) * 100) : 0;
+      $('sumTitle').textContent = acc >= 80 ? 'Superstar Performance!' : 'Great Practice!';
+      $('sumSub').textContent = `${p.name} completed all ${quizList.length} action verb challenges!`;
+      const box = document.createElement('div');
+      box.className = 'sum-box winner';
+      box.style.gridColumn = '1 / -1';
+      box.innerHTML = `
+        <div style="font-size:1.3rem;font-weight:900;margin-bottom:8px;">${p.name}</div>
+        <div class="sum-line"><span>Total Score</span><b>${p.score} pts</b></div>
+        <div class="sum-line"><span>Correct Answers</span><b>${p.correct} / ${p.attempts}</b></div>
+        <div class="sum-line"><span>Accuracy</span><b>${acc}%</b></div>
+        <div class="sum-line"><span>Best Streak</span><b>🔥 ${p.bestStreak}</b></div>`;
+      grid.appendChild(box);
+    }
+  }
+
+  function goHome() {
+    sfx.click();
+    $('gameScreen').classList.add('hidden');
+    $('summaryScreen').classList.add('hidden');
+    $('btnHome').classList.add('hidden');
+    $('startScreen').classList.remove('hidden');
+  }
+
+  // Event bindings
+  $('mode1P').onclick = () => {
+    isTwoPlayer = false;
+    $('mode1P').classList.add('active');
+    $('mode2P').classList.remove('active');
+    $('p2NameWrap').classList.add('hidden');
+    sfx.init(); sfx.click();
+  };
+  $('mode2P').onclick = () => {
+    isTwoPlayer = true;
+    $('mode2P').classList.add('active');
+    $('mode1P').classList.remove('active');
+    $('p2NameWrap').classList.remove('hidden');
+    sfx.init(); sfx.click();
+  };
+  document.querySelectorAll('#lenRow .len-btn').forEach((btn) => {
+    btn.onclick = () => {
+      roundLength = Number(btn.dataset.len);
+      document.querySelectorAll('#lenRow .len-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      sfx.init(); sfx.click();
+    };
+  });
+  $('btnStart').onclick = startGame;
+  $('btnNext').onclick = nextQuestion;
+  $('btnHome').onclick = goHome;
+  $('btnChangeCat').onclick = goHome;
+  $('btnPlayAgain').onclick = startGame;
+  $('btnReplay').onclick = () => { animTime = 0; sfx.init(); sfx.click(); };
+  $('btnSlow').onclick = () => {
+    slowMo = !slowMo;
+    $('btnSlow').classList.toggle('active', slowMo);
+    $('btnSlow').textContent = slowMo ? '🐢 Slow-Mo ON' : '🐢 Slow-Mo';
+    sfx.init(); sfx.click();
+  };
+  $('btnMute').onclick = () => {
+    sfx.muted = !sfx.muted;
+    $('btnMute').textContent = sfx.muted ? '🔇 Muted' : '🔊 Sound';
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if ($('gameScreen').classList.contains('hidden')) return;
+    if (e.target && e.target.tagName === 'INPUT') return;
+    const map = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, KeyA: 0, KeyB: 1, KeyC: 2, KeyD: 3 };
+    if (map[e.code] !== undefined && !answered) {
+      const btn = $('optionsGrid').children[map[e.code]];
+      if (btn) btn.click();
+    } else if ((e.code === 'Enter' || e.code === 'Space') && answered) {
+      e.preventDefault();
+      nextQuestion();
+    }
+  });
+
+  // =========================================================
+  // 4. RESPONSIVE CANVAS + FUTURISTIC 2D VECTOR ANIMATIONS
+  // =========================================================
+  const canvas = $('stageCanvas');
+  const ctx = canvas.getContext('2d');
+  // Logical drawing coordinate space (scaled cleanly to any viewport & DPR)
+  const LW = 960;
+  const LH = 420;
+  const GY = 340;
+
+  function resizeCanvas() {
+    const wrap = $('stageWrap');
+    if (!wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(300, Math.floor(rect.width));
+    const h = Math.max(200, Math.floor(rect.height));
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function drawBackdrop(id, t) {
+    let skyTop = '#020617', skyBot = '#0f172a', accent = '#22d3ee', glow2 = '#a855f7';
+    if (['swim', 'water'].includes(id)) { skyTop = '#021526'; skyBot = '#083344'; accent = '#38bdf8'; glow2 = '#22d3ee'; }
+    else if (['sleep', 'meditate', 'whisper', 'yawn'].includes(id)) { skyTop = '#020617'; skyBot = '#1e1b4b'; accent = '#818cf8'; glow2 = '#c084fc'; }
+    else if (['cook', 'excavate', 'build', 'construct'].includes(id)) { skyTop = '#120822'; skyBot = '#3b0764'; accent = '#fbbf24'; glow2 = '#e879f9'; }
+    else if (['paint', 'read', 'type', 'analyze', 'inspect', 'photograph', 'sculpt'].includes(id)) { skyTop = '#09091f'; skyBot = '#2e1065'; accent = '#c084fc'; glow2 = '#22d3ee'; }
+    else if (['celebrate', 'sing', 'dance', 'juggle', 'broadcast', 'conduct'].includes(id)) { skyTop = '#1a0624'; skyBot = '#4a044e'; accent = '#e879f9'; glow2 = '#fbbf24'; }
+    else if (['launch', 'navigate', 'sprint'].includes(id)) { skyTop = '#02141a'; skyBot = '#064e3b'; accent = '#34d399'; glow2 = '#22d3ee'; }
+
+    const g = ctx.createLinearGradient(0, 0, 0, GY);
+    g.addColorStop(0, skyTop);
+    g.addColorStop(1, skyBot);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, LW, GY);
+
+    // Twinkling ambient stars
+    for (let i = 0; i < 36; i++) {
+      const sx = ((i * 83 + Math.sin(t * 0.4 + i) * 14) % LW + LW) % LW;
+      const sy = (i * 53) % (GY - 28);
+      ctx.globalAlpha = 0.25 + 0.6 * Math.abs(Math.sin(t * 2.0 + i));
+      ctx.fillStyle = i % 3 === 0 ? accent : (i % 3 === 1 ? glow2 : '#ffffff');
+      ctx.beginPath();
+      ctx.arc(sx, sy, i % 3 === 0 ? 2.4 : 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Floating holographic rings
+    ctx.save();
+    ctx.translate(LW / 2, 165);
+    ctx.strokeStyle = accent;
+    ctx.globalAlpha = 0.16;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, 118 + Math.sin(t * 1.6) * 6, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = glow2;
+    ctx.globalAlpha = 0.18;
+    ctx.setLineDash([18, 12]);
+    ctx.beginPath(); ctx.arc(0, 0, 152, t * 0.4, t * 0.4 + Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Horizon glow line
+    ctx.fillStyle = accent;
+    ctx.globalAlpha = 0.6;
+    ctx.fillRect(0, GY - 2, LW, 4);
+    ctx.globalAlpha = 1;
+
+    // Perspective cyber-grid floor
+    const fg = ctx.createLinearGradient(0, GY, 0, LH);
+    fg.addColorStop(0, skyBot);
+    fg.addColorStop(1, '#020617');
+    ctx.fillStyle = fg;
+    ctx.fillRect(0, GY, LW, LH - GY);
+
+    ctx.save();
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.5;
+    for (let i = -8; i <= 8; i++) {
+      ctx.globalAlpha = 0.22;
+      ctx.beginPath();
+      ctx.moveTo(LW / 2 + i * 52, GY);
+      ctx.lineTo(LW / 2 + i * 165, LH);
+      ctx.stroke();
+    }
+    const off = (t * 28) % 24;
+    for (let r = 0; r < 5; r++) {
+      const y = GY + (r * 24 + off) * 0.9;
+      if (y < LH) {
+        ctx.globalAlpha = 0.16 + r * 0.04;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(LW, y); ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    if (id === 'swim') {
+      ctx.strokeStyle = '#67e8f9';
+      ctx.lineWidth = 4;
+      for (let row = 0; row < 2; row++) {
+        ctx.beginPath();
+        for (let x = 0; x <= LW; x += 24) {
+          const wy = GY + 16 + row * 24 + Math.sin(x * 0.03 + t * 4 + row) * 6;
+          if (x === 0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+        }
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawLimb(x1, y1, x2, y2, w, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  // Expressive cyber-styled 2D vector character
+  function drawCharacter(opts) {
+    const {
+      x = LW / 2, y = GY, lean = 0, bodyColor = '#0ea5e9', trim = '#22d3ee',
+      pantColor = '#1e293b', skin = '#fcd3a1', la = [-16, 34], ra = [16, 34],
+      ll = [-10, 48], rl = [10, 48], mood = 'happy', rot = 0
+    } = opts;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+
+    const hipY = -48;
+    drawLimb(-8, hipY, -8 + ll[0], hipY + ll[1], 13, pantColor);
+    drawLimb(8, hipY, 8 + rl[0], hipY + rl[1], 13, pantColor);
+
+    ctx.fillStyle = trim;
+    ctx.beginPath(); ctx.ellipse(-8 + ll[0] + 3, hipY + ll[1] + 2, 10, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(8 + rl[0] + 3, hipY + rl[1] + 2, 10, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.save();
+    ctx.translate(0, hipY);
+    ctx.rotate(lean);
+
+    // Cyber Torso
+    ctx.fillStyle = bodyColor;
+    ctx.strokeStyle = trim;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(-21, -54, 42, 56, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing core badge
+    ctx.fillStyle = trim;
+    ctx.beginPath(); ctx.arc(0, -28, 6, 0, Math.PI * 2); ctx.fill();
+
+    // Arms
+    drawLimb(-18, -44, -18 + la[0], -44 + la[1], 11, skin);
+    drawLimb(18, -44, 18 + ra[0], -44 + ra[1], 11, skin);
+
+    // Head & Helmet Hair
+    ctx.fillStyle = skin;
+    ctx.beginPath(); ctx.arc(0, -82, 26, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.arc(0, -88, 25, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
+
+    // Glowing cyber visor stripe
+    ctx.fillStyle = trim;
+    ctx.fillRect(-16, -98, 32, 4);
+
+    // Eyes
+    ctx.fillStyle = '#0f172a';
+    if (mood === 'sleep' || mood === 'laugh' || mood === 'meditate') {
+      ctx.lineWidth = 3; ctx.strokeStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(-9, -82, 4, 0, Math.PI); ctx.stroke();
+      ctx.beginPath(); ctx.arc(9, -82, 4, 0, Math.PI); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(-9, -82, 3.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(9, -82, 3.8, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Mouth
+    ctx.strokeStyle = '#7c2d12';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    if (mood === 'sing' || mood === 'laugh' || mood === 'shout' || mood === 'yawn') {
+      ctx.fillStyle = '#e11d48';
+      ctx.ellipse(0, -68, mood === 'yawn' ? 7 : 9, mood === 'shout' ? 8 : 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (mood === 'focus' || mood === 'meditate') {
+      ctx.moveTo(-6, -69); ctx.lineTo(6, -69); ctx.stroke();
+    } else {
+      ctx.arc(0, -73, 8, 0.2, Math.PI - 0.2); ctx.stroke();
+    }
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function renderVerbScene(v, t) {
+    const id = v ? v.id : 'run';
+    drawBackdrop(id, t);
+    const cx = LW / 2;
+
+    // Ground glow shadow
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.16)';
+    ctx.beginPath(); ctx.ellipse(cx, GY + 4, 46, 10, 0, 0, Math.PI * 2); ctx.fill();
+
+    switch (id) {
+      case 'run':
+      case 'sprint': {
+        const sp = id === 'sprint' ? 14 : 9;
+        const s = Math.sin(t * sp);
+        const bounce = Math.abs(Math.cos(t * sp)) * 14;
+        ctx.strokeStyle = id === 'sprint' ? '#fb7185' : '#22d3ee';
+        ctx.lineWidth = 4;
+        for (let i = 0; i < 4; i++) {
+          const lx = 240 + ((t * 420 + i * 95) % 180);
+          ctx.beginPath(); ctx.moveTo(lx, 175 + i * 32); ctx.lineTo(lx - 70, 175 + i * 32); ctx.stroke();
+        }
+        drawCharacter({
+          x: cx, y: GY - bounce, lean: id === 'sprint' ? 0.34 : 0.22,
+          bodyColor: id === 'sprint' ? '#e11d48' : '#0284c7', trim: id === 'sprint' ? '#fbbf24' : '#22d3ee',
+          la: [-s * 30, 24], ra: [s * 30, 24], ll: [s * 34, 42], rl: [-s * 34, 42],
+          mood: id === 'sprint' ? 'focus' : 'happy'
+        });
+        break;
+      }
+      case 'jump':
+      case 'hop': {
+        const h = Math.abs(Math.sin(t * 4.5)) * 115;
+        ctx.fillStyle = '#fbbf24'; ctx.fillRect(cx - 75, GY - 8, 150, 10);
+        drawCharacter({
+          x: cx, y: GY - h, bodyColor: '#7c3aed', trim: '#e879f9',
+          la: [-24, -30], ra: [24, -30], ll: id === 'hop' ? [-4, 24] : [-12, 40], rl: [12, 42]
+        });
+        break;
+      }
+      case 'eat': {
+        const lift = (Math.sin(t * 4) + 1) * 0.5;
+        const ax = -8 + lift * 22, ay = 18 - lift * 58;
+        drawCharacter({ x: cx, y: GY, bodyColor: '#059669', trim: '#34d399', la: [-20, 32], ra: [ax, ay] });
+        ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(cx + 18 + ax, GY - 92 + ay, 12, 0, Math.PI * 2); ctx.fill();
+        break;
+      }
+      case 'drink': {
+        const lift = (Math.sin(t * 3.5) + 1) * 0.5;
+        const ax = -12 + lift * 8, ay = 20 - lift * 58;
+        drawCharacter({ x: cx, y: GY, bodyColor: '#0284c7', la: [-18, 30], ra: [ax, ay] });
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(cx + 14 + ax, GY - 102 + ay, 16, 22);
+        break;
+      }
+      case 'sleep': {
+        ctx.fillStyle = '#312e81'; ctx.fillRect(cx - 110, GY - 34, 220, 34);
+        ctx.fillStyle = '#e0e7ff'; ctx.fillRect(cx - 108, GY - 48, 48, 16);
+        drawCharacter({ x: cx, y: GY - 42, rot: -Math.PI / 2, bodyColor: '#4f46e5', trim: '#818cf8', mood: 'sleep', la: [-10, 26], ra: [10, 26] });
+        ctx.fillStyle = '#fde047'; ctx.font = '900 28px sans-serif';
+        const zOff = (t * 28) % 60;
+        ctx.fillText('Z', cx + 40, GY - 110 - zOff);
+        ctx.font = '900 20px sans-serif';
+        ctx.fillText('z', cx + 70, GY - 95 - zOff * 0.8);
+        break;
+      }
+      case 'wave': {
+        drawCharacter({ x: cx, y: GY, bodyColor: '#0ea5e9', la: [-18, 30], ra: [26 + Math.sin(t * 10) * 14, -30] });
+        break;
+      }
+      case 'clap': {
+        const c = Math.abs(Math.sin(t * 9));
+        drawCharacter({ x: cx, y: GY, bodyColor: '#db2777', trim: '#f472b6', la: [14 - c * 10, -4], ra: [-14 + c * 10, -4], mood: 'laugh' });
+        if (c < 0.25) {
+          ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(cx, GY - 94, 24, 0, Math.PI * 2); ctx.stroke();
+        }
+        break;
+      }
+      case 'dance': {
+        const s = Math.sin(t * 8);
+        drawCharacter({
+          x: cx + s * 18, y: GY - Math.abs(s) * 14, lean: s * 0.2,
+          bodyColor: '#e11d48', trim: '#e879f9', la: [-24, -18 + s * 22], ra: [24, -18 - s * 22],
+          ll: [-16 - s * 14, 44], rl: [16 - s * 14, 44], mood: 'laugh'
+        });
+        break;
+      }
+      case 'swim': {
+        const s = Math.sin(t * 5);
+        drawCharacter({
+          x: cx + Math.sin(t * 1.5) * 30, y: GY - 22, rot: -1.42,
+          bodyColor: '#0284c7', la: [s * 30, -24], ra: [-s * 30, -24], ll: [s * 20, 42], rl: [-s * 20, 42]
+        });
+        break;
+      }
+      case 'read': {
+        drawCharacter({ x: cx, y: GY, bodyColor: '#7c3aed', trim: '#c084fc', la: [10, 14], ra: [-10, 14], mood: 'focus' });
+        ctx.fillStyle = '#fbbf24'; ctx.fillRect(cx - 28, GY - 88, 56, 36);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(cx - 24, GY - 84, 22, 28); ctx.fillRect(cx + 2, GY - 84, 22, 28);
+        break;
+      }
+      case 'kick': {
+        const k = (Math.sin(t * 4) + 1) * 0.5;
+        drawCharacter({ x: cx - 35, y: GY, bodyColor: '#059669', trim: '#34d399', la: [-24, 20], ra: [24, 20], ll: [-8, 48], rl: [10 + k * 34, 46 - k * 24] });
+        ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cx + 12 + k * 145, GY - 16 - Math.sin(k * Math.PI) * 72, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        break;
+      }
+      case 'throw':
+      case 'catch': {
+        const p = (t * 1.4) % 1;
+        const bx = id === 'throw' ? cx + p * 260 : cx + 220 - p * 200;
+        const by = GY - 100 - Math.sin(p * Math.PI) * 90;
+        drawCharacter({ x: cx - 30, y: GY, bodyColor: '#0284c7', la: [-18, 22], ra: [id === 'throw' ? 28 : 18, -20] });
+        ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(bx, by, 13, 0, Math.PI * 2); ctx.fill();
+        break;
+      }
+      case 'climb': {
+        const up = (t * 45) % 100;
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(cx - 28, GY); ctx.lineTo(cx - 28, 70); ctx.moveTo(cx + 28, GY); ctx.lineTo(cx + 28, 70); ctx.stroke();
+        for (let r = GY - 20; r > 80; r -= 34) {
+          ctx.beginPath(); ctx.moveTo(cx - 28, r); ctx.lineTo(cx + 28, r); ctx.stroke();
+        }
+        drawCharacter({ x: cx, y: GY - up, bodyColor: '#ea580c', trim: '#fbbf24', la: [-8, -22], ra: [8, -28], ll: [-12, 34], rl: [12, 44] });
+        break;
+      }
+      case 'ride': {
+        const bx = ((cx - 120 + t * 90) % 420) + (cx - 210);
+        ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(bx - 36, GY - 26, 24, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(bx + 36, GY - 26, 24, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(bx - 36, GY - 26); ctx.lineTo(bx, GY - 58); ctx.lineTo(bx + 36, GY - 26); ctx.stroke();
+        drawCharacter({ x: bx, y: GY - 34, lean: 0.25, bodyColor: '#2563eb', ra: [26, 12], ll: [-6, 26], rl: [10, 22] });
+        break;
+      }
+      case 'skate': {
+        const sx = cx + Math.sin(t * 2) * 120;
+        ctx.fillStyle = '#e879f9'; ctx.fillRect(sx - 44, GY - 14, 88, 9);
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath(); ctx.arc(sx - 28, GY - 4, 6, 0, Math.PI * 2); ctx.arc(sx + 28, GY - 4, 6, 0, Math.PI * 2); ctx.fill();
+        drawCharacter({ x: sx, y: GY - 12, lean: Math.cos(t * 2) * 0.14, bodyColor: '#6366f1', la: [-28, 4], ra: [28, 4] });
+        break;
+      }
+      case 'bounce': {
+        const by = GY - 18 - Math.abs(Math.sin(t * 5.2)) * 95;
+        drawCharacter({ x: cx - 32, y: GY, bodyColor: '#0ea5e9', ra: [28, 8] });
+        ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(cx + 34, by, 18, 0, Math.PI * 2); ctx.fill();
+        break;
+      }
+      case 'stretch': {
+        const s = Math.sin(t * 3) * 10;
+        drawCharacter({ x: cx, y: GY, bodyColor: '#0d9488', trim: '#34d399', la: [-18, -38 - s], ra: [18, -38 - s] });
+        break;
+      }
+      case 'spin': {
+        ctx.save(); ctx.translate(cx, GY); ctx.scale(Math.cos(t * 6), 1);
+        drawCharacter({ x: 0, y: 0, bodyColor: '#a855f7', trim: '#e879f9', la: [-32, -8], ra: [32, -8], mood: 'laugh' });
+        ctx.restore();
+        break;
+      }
+      case 'cook': {
+        ctx.fillStyle = '#334155'; ctx.fillRect(cx + 22, GY - 76, 86, 76);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(cx + 26, GY - 86, 62, 12);
+        drawCharacter({ x: cx - 22, y: GY, bodyColor: '#f8fafc', trim: '#fbbf24', ra: [32, 6 + Math.sin(t * 6) * 10] });
+        ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(cx + 56, GY - 102 - Math.abs(Math.sin(t * 6)) * 28, 12, 0, Math.PI * 2); ctx.fill();
+        break;
+      }
+      case 'paint': {
+        ctx.fillStyle = '#92400e'; ctx.fillRect(cx + 50, GY - 150, 8, 150);
+        ctx.fillStyle = '#fff'; ctx.fillRect(cx + 28, GY - 142, 72, 66);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(cx + 38, GY - 130, 50, 12);
+        ctx.fillStyle = '#22d3ee'; ctx.fillRect(cx + 38, GY - 114, 50, 12);
+        ctx.fillStyle = '#34d399'; ctx.fillRect(cx + 38, GY - 98, 50, 12);
+        drawCharacter({ x: cx - 36, y: GY, bodyColor: '#9333ea', trim: '#e879f9', ra: [34, -8 + Math.sin(t * 7) * 14] });
+        break;
+      }
+      case 'sing': {
+        const bob = Math.sin(t * 6) * 5;
+        drawCharacter({ x: cx, y: GY - bob, bodyColor: '#db2777', trim: '#f472b6', la: [-24, 18], ra: [10, -24], mood: 'sing' });
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(cx + 24, GY - 122 - bob, 7, 26);
+        ctx.beginPath(); ctx.arc(cx + 27, GY - 125 - bob, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fbbf24'; ctx.font = '900 28px sans-serif';
+        ctx.fillText('♪', cx + 52, GY - 140 - ((t * 40) % 50));
+        ctx.fillText('♫', cx - 72, GY - 120 - ((t * 32 + 20) % 50));
+        break;
+      }
+      case 'type': {
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(cx - 80, GY - 54, 160, 14);
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(cx - 34, GY - 98, 68, 36);
+        drawCharacter({ x: cx, y: GY, bodyColor: '#0284c7', la: [8, 22 + Math.sin(t * 16) * 4], ra: [-8, 22 - Math.sin(t * 16) * 4], mood: 'focus' });
+        break;
+      }
+      case 'sweep': {
+        const sw = Math.sin(t * 5) * 18;
+        drawCharacter({ x: cx - 10, y: GY, bodyColor: '#0d9488', ra: [26, 20], la: [16, 12] });
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(cx + 8, GY - 86); ctx.lineTo(cx + 42 + sw, GY - 8); ctx.stroke();
+        break;
+      }
+      case 'water': {
+        ctx.fillStyle = '#059669'; ctx.fillRect(cx + 58, GY - 34, 10, 34);
+        ctx.beginPath(); ctx.arc(cx + 63, GY - 42, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath(); ctx.arc(cx + 44 + i * 6, GY - 66 + ((t * 90 + i * 18) % 36), 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+        drawCharacter({ x: cx - 26, y: GY, bodyColor: '#0284c7', ra: [32, -6] });
+        break;
+      }
+      case 'fix': {
+        drawCharacter({ x: cx - 18, y: GY, bodyColor: '#4f46e5', ra: [30, -8 + Math.sin(t * 8) * 8], mood: 'focus' });
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.moveTo(cx + 26, GY - 90); ctx.lineTo(cx + 54, GY - 110); ctx.stroke();
+        break;
+      }
+      case 'juggle': {
+        drawCharacter({ x: cx, y: GY, bodyColor: '#7c3aed', trim: '#e879f9', la: [-22, 6], ra: [22, 6], mood: 'laugh' });
+        ['#fb7185', '#fbbf24', '#34d399'].forEach((col, i) => {
+          const ang = t * 4.5 + (i * Math.PI * 2) / 3;
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(cx + Math.cos(ang) * 48, GY - 128 + Math.sin(ang) * 42, 11, 0, Math.PI * 2); ctx.fill();
+        });
+        break;
+      }
+      case 'photograph': {
+        drawCharacter({ x: cx, y: GY, bodyColor: '#0ea5e9', la: [10, -24], ra: [-10, -24], mood: 'focus' });
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(cx - 18, GY - 98, 36, 22);
+        if (Math.sin(t * 3) > 0.92) {
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.beginPath(); ctx.arc(cx + 22, GY - 87, 34, 0, Math.PI * 2); ctx.fill();
+        }
+        break;
+      }
+      case 'build':
+      case 'construct': {
+        const stack = Math.floor((t * 1.2) % 4) + 1;
+        for (let i = 0; i < stack; i++) {
+          ctx.fillStyle = ['#ef4444', '#fbbf24', '#38bdf8', '#34d399'][i % 4];
+          ctx.fillRect(cx + 38, GY - 28 * (i + 1), 54, 26);
+        }
+        drawCharacter({ x: cx - 28, y: GY, bodyColor: '#d97706', trim: '#fbbf24', ra: [28, -10] });
+        break;
+      }
+      case 'whisper': {
+        drawCharacter({ x: cx - 32, y: GY, bodyColor: '#6366f1', ra: [10, -28], mood: 'focus' });
+        drawCharacter({ x: cx + 42, y: GY, bodyColor: '#db2777', la: [-18, 28], ra: [18, 28] });
+        break;
+      }
+      case 'shout': {
+        drawCharacter({ x: cx - 20, y: GY, bodyColor: '#e11d48', trim: '#fbbf24', la: [-18, 26], ra: [22, -26], mood: 'shout' });
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+        for (let i = 1; i <= 3; i++) {
+          ctx.beginPath(); ctx.arc(cx + 12, GY - 116, i * 18 + ((t * 40) % 16), -0.5, 0.5); ctx.stroke();
+        }
+        break;
+      }
+      case 'celebrate': {
+        const jump = Math.abs(Math.sin(t * 6)) * 26;
+        drawCharacter({ x: cx, y: GY - jump, bodyColor: '#0284c7', la: [-28, -32], ra: [28, -32], mood: 'laugh' });
+        ['#fb7185', '#fbbf24', '#34d399', '#e879f9', '#22d3ee'].forEach((col, i) => {
+          for (let k = 0; k < 3; k++) {
+            const idx = i * 3 + k;
+            ctx.fillStyle = col;
+            ctx.fillRect(220 + ((idx * 38) % 520), ((t * 95 + idx * 47) % (GY - 20)), 9, 9);
+          }
+        });
+        break;
+      }
+      case 'shrug': {
+        drawCharacter({ x: cx, y: GY, bodyColor: '#7c3aed', la: [-28, -6], ra: [28, -6] });
+        ctx.fillStyle = '#fbbf24'; ctx.font = '900 32px sans-serif'; ctx.fillText('?', cx - 10, GY - 152);
+        break;
+      }
+      case 'yawn': {
+        drawCharacter({ x: cx, y: GY, bodyColor: '#4f46e5', la: [-22, -28], ra: [22, -28], mood: 'yawn' });
+        break;
+      }
+      case 'laugh': {
+        const bounce = Math.abs(Math.sin(t * 10)) * 8;
+        drawCharacter({ x: cx, y: GY - bounce, bodyColor: '#eab308', trim: '#fde047', la: [-10, 26], ra: [10, 26], mood: 'laugh' });
+        ctx.fillStyle = '#fb7185'; ctx.font = '900 22px sans-serif';
+        ctx.fillText('HA!', cx + 48, GY - 135 - bounce);
+        ctx.fillText('HA!', cx - 84, GY - 120 - bounce);
+        break;
+      }
+      case 'inspect':
+      case 'analyze': {
+        drawCharacter({ x: cx, y: GY, lean: 0.14, bodyColor: '#4f46e5', ra: [24, -22], mood: 'focus' });
+        if (id === 'analyze') {
+          ctx.fillStyle = 'rgba(34,211,238,0.2)'; ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2;
+          ctx.fillRect(cx + 46, GY - 140, 86, 62); ctx.strokeRect(cx + 46, GY - 140, 86, 62);
+          ctx.fillStyle = '#34d399'; ctx.fillRect(cx + 56, GY - 106, 12, 22);
+          ctx.fillStyle = '#fbbf24'; ctx.fillRect(cx + 76, GY - 122, 12, 38);
+          ctx.fillStyle = '#e879f9'; ctx.fillRect(cx + 96, GY - 130, 12, 46);
+        } else {
+          ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(cx + 36, GY - 112, 16, 0, Math.PI * 2); ctx.stroke();
+        }
+        break;
+      }
+      case 'balance': {
+        ctx.fillStyle = '#22d3ee'; ctx.fillRect(cx - 90, GY - 10, 180, 10);
+        drawCharacter({ x: cx, y: GY - 10, lean: Math.sin(t * 3) * 0.16, bodyColor: '#0d9488', la: [-38, -6], ra: [38, -6], ll: [0, 48], rl: [16, 26] });
+        break;
+      }
+      case 'salute': {
+        drawCharacter({ x: cx, y: GY, bodyColor: '#0284c7', la: [-18, 34], ra: [2, -32], mood: 'focus' });
+        break;
+      }
+      case 'bow': {
+        drawCharacter({ x: cx, y: GY, lean: 0.42 + Math.sin(t * 2.5) * 0.12, bodyColor: '#7c3aed', la: [-18, 22], ra: [18, 22] });
+        break;
+      }
+      case 'navigate': {
+        drawCharacter({ x: cx, y: GY, bodyColor: '#0d9488', ra: [22, -4], mood: 'focus' });
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cx + 42, GY - 96, 18, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#fb7185';
+        ctx.beginPath(); ctx.moveTo(cx + 42, GY - 96); ctx.lineTo(cx + 42 + Math.cos(t * 2) * 14, GY - 96 + Math.sin(t * 2) * 14); ctx.stroke();
+        break;
+      }
+      case 'meditate': {
+        const floatY = Math.sin(t * 2.5) * 12;
+        drawCharacter({ x: cx, y: GY - 28 - floatY, bodyColor: '#6366f1', trim: '#c084fc', la: [-22, 16], ra: [22, 16], ll: [-22, 18], rl: [22, 18], mood: 'meditate' });
+        break;
+      }
+      case 'excavate': {
+        const s = Math.sin(t * 5);
+        ctx.fillStyle = '#78350f'; ctx.beginPath(); ctx.arc(cx + 68, GY, 36, Math.PI, 0); ctx.fill();
+        drawCharacter({ x: cx - 16, y: GY, lean: 0.22, bodyColor: '#d97706', la: [24, 24], ra: [32, 32 + s * 10] });
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(cx + 12, GY - 82); ctx.lineTo(cx + 58, GY - 16 + s * 10); ctx.stroke();
+        break;
+      }
+      case 'conduct': {
+        const wave = Math.sin(t * 6) * 20;
+        drawCharacter({ x: cx, y: GY, bodyColor: '#0f172a', trim: '#fbbf24', la: [-20, -14 - wave * 0.4], ra: [24, -18 + wave] });
+        ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(cx + 42, GY - 108 + wave); ctx.lineTo(cx + 76, GY - 128 + wave); ctx.stroke();
+        break;
+      }
+      case 'sculpt': {
+        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(cx + 44, GY - 110, 42, 110);
+        drawCharacter({ x: cx - 24, y: GY, bodyColor: '#a855f7', ra: [30, -12 + Math.sin(t * 7) * 8], mood: 'focus' });
+        break;
+      }
+      case 'broadcast': {
+        drawCharacter({ x: cx, y: GY, bodyColor: '#0284c7', ra: [18, -24] });
+        ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 3;
+        for (let i = 1; i <= 3; i++) {
+          ctx.beginPath(); ctx.arc(cx + 22, GY - 124, i * 16 + ((t * 34) % 14), -0.9, 0.9); ctx.stroke();
+        }
+        break;
+      }
+      case 'launch': {
+        const lift = ((t * 95) % 240);
+        const rx = cx + 68, ry = GY - 30 - lift;
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(rx - 14, ry - 48, 28, 48);
+        ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.moveTo(rx - 14, ry - 48); ctx.lineTo(rx, ry - 72); ctx.lineTo(rx + 14, ry - 48); ctx.fill();
+        ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(rx, ry + 8, 10 + Math.sin(t * 24) * 3, 0, Math.PI * 2); ctx.fill();
+        drawCharacter({ x: cx - 32, y: GY, bodyColor: '#059669', trim: '#34d399', ra: [26, -24] });
+        break;
+      }
+      default:
+        drawCharacter({ x: cx, y: GY, bodyColor: '#0284c7' });
+    }
+  }
+
+  let lastTs = 0;
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    animTime += dt * (slowMo ? 0.35 : 1);
+
+    if (!$('gameScreen').classList.contains('hidden')) {
+      ctx.save();
+      ctx.setTransform(canvas.width / LW, 0, 0, canvas.height / LH, 0, 0);
+      renderVerbScene(currentVerb, animTime);
+      ctx.restore();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  window.onload = () => {
+    buildCategoriesUI();
+    resizeCanvas();
+    requestAnimationFrame(loop);
+  };
+})();
+</script>
+</body>
+</html>

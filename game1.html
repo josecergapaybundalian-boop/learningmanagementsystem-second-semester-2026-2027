@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>CityDrive Academy: Taxi & Delivery</title>
+<style>
+  :root {
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --violet: #a78bfa;
+    --bg: #020617;
+    --panel: rgba(9, 17, 36, 0.88);
+    --border: rgba(56, 189, 248, 0.30);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  canvas#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #0f172a;
+  }
+
+  .hidden { display: none !important; }
+
+  .glass {
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    box-shadow: 0 12px 38px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    background: radial-gradient(circle at center, rgba(15, 23, 42, 0.55), rgba(2, 6, 23, 0.90));
+  }
+
+  .modal {
+    width: min(920px, 100%);
+    max-height: 92vh;
+    overflow-y: auto;
+    border-radius: 22px;
+    padding: 20px 22px;
+  }
+
+  .modal-sm { width: min(500px, 100%); }
+
+  .title {
+    margin: 0;
+    font-size: clamp(1.6rem, 3.8vw, 2.6rem);
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    background: linear-gradient(90deg, #fbbf24, #f8fafc, #38bdf8, #34d399);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .btn {
+    border: none;
+    cursor: pointer;
+    font-weight: 800;
+    border-radius: 13px;
+    padding: 10px 16px;
+    font-size: 0.9rem;
+    transition: transform 0.12s ease, filter 0.12s ease;
+  }
+  .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn:active { transform: translateY(1px) scale(0.98); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #fbbf24, #34d399);
+    color: #020617;
+    box-shadow: 0 6px 20px rgba(251, 191, 36, 0.30);
+  }
+  .btn-secondary {
+    background: rgba(30, 41, 59, 0.95);
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+  }
+  .btn-cyan {
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    color: #020617;
+  }
+
+  .mode-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 12px 0;
+  }
+  @media (max-width: 560px) { .mode-row { grid-template-columns: 1fr; } }
+
+  .mode-pill {
+    cursor: pointer;
+    text-align: left;
+    padding: 11px 14px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: #f8fafc;
+    transition: all 0.15s ease;
+  }
+  .mode-pill.active {
+    border-color: var(--amber);
+    background: rgba(251, 191, 36, 0.14);
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.20);
+  }
+
+  .name-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 560px) { .name-row { grid-template-columns: 1fr; } }
+
+  .input-box {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 11px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(2, 6, 23, 0.85);
+    color: #f8fafc;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  .stage-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 7px;
+    margin-top: 8px;
+  }
+  @media (max-width: 740px) { .stage-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .stage-card {
+    cursor: pointer;
+    text-align: left;
+    padding: 8px 9px;
+    border-radius: 11px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    color: #e2e8f0;
+    transition: all 0.14s ease;
+  }
+  .stage-card:hover { border-color: var(--cyan); }
+  .stage-card.selected {
+    border-color: var(--amber);
+    background: rgba(251, 191, 36, 0.15);
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.26);
+  }
+  .stage-card .tag {
+    display: inline-block;
+    font-size: 0.62rem;
+    font-weight: 900;
+    padding: 1px 5px;
+    border-radius: 5px;
+    margin-left: 4px;
+  }
+  .tag-taxi { background: rgba(251, 191, 36, 0.22); color: #fde68a; }
+  .tag-del  { background: rgba(52, 211, 153, 0.22); color: #6ee7b7; }
+
+  /* HUD */
+  #hud {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 20;
+    padding: 10px 12px;
+    pointer-events: none;
+  }
+  .hud-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .hud-card {
+    border-radius: 14px;
+    padding: 7px 12px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    pointer-events: auto;
+  }
+  .metric { text-align: center; min-width: 52px; }
+  .metric-lbl { font-size: 0.6rem; color: var(--muted); font-weight: 800; letter-spacing: 0.06em; }
+  .metric-val { font-size: 0.94rem; font-weight: 900; }
+
+  .hud-btn {
+    pointer-events: auto;
+    cursor: pointer;
+    border-radius: 10px;
+    padding: 6px 9px;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: rgba(15, 23, 42, 0.92);
+    color: #f8fafc;
+    font-size: 0.85rem;
+    font-weight: 800;
+  }
+
+  .gps-banner {
+    margin-top: 8px;
+    max-width: 490px;
+    border-radius: 14px;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+  }
+  .progress-track {
+    width: 100%;
+    height: 7px;
+    background: rgba(15, 23, 42, 0.9);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #fbbf24, #38bdf8, #34d399);
+    transition: width 0.08s linear;
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    top: 88px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 45;
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-weight: 900;
+    font-size: 0.86rem;
+    background: linear-gradient(135deg, #fbbf24, #34d399);
+    color: #020617;
+    box-shadow: 0 0 24px rgba(251, 191, 36, 0.55);
+    pointer-events: none;
+  }
+
+  /* Touch Controls */
+  #touchControls {
+    position: fixed;
+    inset: auto 0 14px 0;
+    z-index: 22;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 16px;
+    pointer-events: none;
+  }
+  .touch-group { display: flex; gap: 8px; pointer-events: auto; }
+  .tbtn {
+    min-width: 56px;
+    height: 54px;
+    padding: 0 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(9, 17, 36, 0.78);
+    color: #f8fafc;
+    font-size: 1.05rem;
+    font-weight: 900;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .tbtn:active { background: rgba(56, 189, 248, 0.35); }
+  @media (min-width: 960px) {
+    #touchControls { opacity: 0.22; }
+    #touchControls:hover { opacity: 0.88; }
+  }
+
+  /* Garage */
+  .garage-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1.2fr;
+    gap: 14px;
+    margin-top: 12px;
+  }
+  @media (max-width: 680px) { .garage-grid { grid-template-columns: 1fr; } }
+
+  .tier-list { display: flex; flex-direction: column; gap: 7px; }
+  .tier-item {
+    cursor: pointer;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(15, 23, 42, 0.85);
+    color: #f8fafc;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-align: left;
+  }
+  .tier-item.active { border-color: var(--emerald); background: rgba(16, 185, 129, 0.16); }
+  .tier-item.locked { opacity: 0.48; cursor: not-allowed; }
+
+  .swatch-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+  .swatch {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .swatch:hover { transform: scale(1.1); }
+  .swatch.active { border-color: #ffffff; box-shadow: 0 0 12px rgba(255, 255, 255, 0.65); transform: scale(1.12); }
+
+  .toggle-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .acc-btn {
+    cursor: pointer;
+    padding: 8px 11px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    background: rgba(15, 23, 42, 0.88);
+    color: #cbd5e1;
+    font-size: 0.78rem;
+    font-weight: 800;
+  }
+  .acc-btn.active { border-color: var(--cyan); color: #cffafe; background: rgba(56, 189, 248, 0.2); }
+  .acc-btn.locked { opacity: 0.42; cursor: not-allowed; }
+
+  /* Quiz */
+  .quiz-opts { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
+  .quiz-opt {
+    cursor: pointer;
+    text-align: left;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    color: #f1f5f9;
+    font-weight: 700;
+    font-size: 0.92rem;
+  }
+  .quiz-opt:hover:not(:disabled) { border-color: var(--cyan); background: rgba(30, 41, 59, 0.95); }
+  .quiz-opt.correct { border-color: var(--emerald); background: rgba(16, 185, 129, 0.24); }
+  .quiz-opt.wrong { border-color: var(--rose); background: rgba(244, 63, 94, 0.24); }
+
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  @media (max-width: 560px) { .stat-grid { grid-template-columns: 1fr; } }
+  .stat-box {
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .stat-line { display: flex; justify-content: space-between; font-size: 0.88rem; margin: 5px 0; }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="toast" class="hidden">Checkpoint!</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="glass hud-card">
+      <div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span id="hDriver" style="font-size:0.7rem;color:#34d399;font-weight:900;">DRIVER 1</span>
+          <span id="hMissionBadge" class="tag tag-taxi">TAXI</span>
+        </div>
+        <div id="hStage" style="font-size:0.9rem;font-weight:900;">S1: Sunny Suburb Lane</div>
+      </div>
+      <div class="metric"><div class="metric-lbl">SCORE</div><div id="hScore" class="metric-val">0</div></div>
+      <div class="metric"><div class="metric-lbl">LIVES</div><div id="hLives" class="metric-val">❤️❤️❤️</div></div>
+      <div class="metric"><div class="metric-lbl">STARS</div><div id="hStars" class="metric-val" style="color:#fbbf24;">⭐ 0</div></div>
+    </div>
+
+    <div class="glass hud-card">
+      <div class="metric"><div class="metric-lbl">SPEED</div><div id="hSpeed" class="metric-val" style="color:#38bdf8;">0</div></div>
+      <div class="metric"><div class="metric-lbl">LIMIT</div><div id="hLimit" class="metric-val" style="color:#fbbf24;">50</div></div>
+      <div class="metric"><div id="hExtraLbl" class="metric-lbl">FARE</div><div id="hExtraVal" class="metric-val" style="color:#34d399;">$10</div></div>
+      <button id="btnHudGarage" class="hud-btn" title="Car Garage">🔧</button>
+      <button id="btnMute" class="hud-btn" title="Toggle Sound">🔊</button>
+      <button id="btnPause" class="hud-btn" title="Pause">⏸️</button>
+    </div>
+  </div>
+
+  <!-- Live GPS & Road-Rule Instructions -->
+  <div class="glass gps-banner">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <span id="hGpsTitle" style="font-size:0.68rem;font-weight:900;color:#fbbf24;letter-spacing:0.06em;">GPS: PICK UP PASSENGER</span>
+      <span id="hDistText" style="font-size:0.72rem;font-weight:800;color:#cbd5e1;">0 / 600m</span>
+    </div>
+    <div id="hRuleText" style="margin-top:2px;font-weight:700;color:#f8fafc;">Follow the road rules &amp; drive smoothly to the drop-off zone.</div>
+    <div class="progress-track"><div id="hDistBar" class="progress-fill"></div></div>
+  </div>
+</div>
+
+<!-- Touch Controls -->
+<div id="touchControls" class="hidden">
+  <div class="touch-group">
+    <button class="tbtn" data-key="left">◀</button>
+    <button class="tbtn" data-key="right">▶</button>
+  </div>
+  <div class="touch-group">
+    <button class="tbtn" data-key="horn">📣</button>
+    <button class="tbtn" data-key="down">BRAKE</button>
+    <button class="tbtn" data-key="up">GAS ▲</button>
+  </div>
+</div>
+
+<!-- MAIN MENU OVERLAY -->
+<div id="menuOverlay" class="overlay">
+  <div class="glass modal">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+      <div>
+        <div style="font-size:0.72rem;font-weight:900;color:#fbbf24;letter-spacing:0.15em;">EDUCATIONAL DRIVING SIMULATOR</div>
+        <h1 class="title">CityDrive Academy: Taxi &amp; Delivery</h1>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button id="btnMenuGarage" class="btn btn-cyan">🔧 GARAGE</button>
+        <button id="btnMenuMute" class="btn btn-secondary">🔊 ON</button>
+      </div>
+    </div>
+
+    <p style="margin:0 0 10px;color:#cbd5e1;font-size:0.9rem;">
+      Drive <b>Taxi</b> and <b>Delivery</b> missions across <b>20 uniquely themed streets</b>! Obey speed limits, stop for red lights &amp; crosswalks, yield to emergency vehicles, unlock upgraded cars in the <b>Garage</b>, and pass each stage's <b>Edu-Quiz (+500 pts)</b>.
+    </p>
+
+    <div class="mode-row">
+      <button id="mode1P" class="mode-pill active">
+        <div style="font-weight:800;font-size:0.96rem;">👤 1 Player</div>
+        <div style="font-size:0.76rem;color:#cbd5e1;">Solo Career (20 Streets &amp; Garage)</div>
+      </button>
+      <button id="mode2P" class="mode-pill">
+        <div style="font-weight:800;font-size:0.96rem;">👥 2 Players (Turn-Based)</div>
+        <div style="font-size:0.76rem;color:#cbd5e1;">Alternate drives &amp; compare scores</div>
+      </button>
+    </div>
+
+    <div class="name-row">
+      <div>
+        <label style="font-size:0.7rem;font-weight:800;color:#34d399;">DRIVER 1 NAME</label>
+        <input id="nameP1" class="input-box" type="text" value="Driver Alex" maxlength="16" />
+      </div>
+      <div id="p2NameWrap" class="hidden">
+        <label style="font-size:0.7rem;font-weight:800;color:#38bdf8;">DRIVER 2 NAME</label>
+        <input id="nameP2" class="input-box" type="text" value="Driver Sam" maxlength="16" />
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+      <span style="font-size:0.74rem;font-weight:900;color:#38bdf8;letter-spacing:0.08em;">SELECT STARTING STAGE (1–20)</span>
+      <span style="font-size:0.74rem;color:#94a3b8;">W/A/S/D or Arrows • Space = Brake / Horn</span>
+    </div>
+    <div id="stageGrid" class="stage-grid"></div>
+
+    <div style="display:flex;gap:10px;margin-top:14px;">
+      <button id="btnLaunch" class="btn btn-primary" style="flex:1;font-size:1rem;padding:13px;">START STAGE <span id="launchNum">1</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- GARAGE MODAL -->
+<div id="garageOverlay" class="overlay hidden">
+  <div class="glass modal" style="max-width:740px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <div>
+        <div style="font-size:0.7rem;font-weight:900;color:#38bdf8;letter-spacing:0.12em;">CUSTOMIZATION &amp; UPGRADES</div>
+        <h2 style="margin:2px 0 0;font-size:1.5rem;">CityDrive Garage</h2>
+      </div>
+      <div style="text-align:right;font-size:0.82rem;color:#fbbf24;font-weight:800;">
+        Highest Cleared: Stage <span id="gCleared">0</span> / 20
+      </div>
+    </div>
+
+    <div class="garage-grid">
+      <div>
+        <canvas id="garageCanvas" width="320" height="200" style="width:100%;height:auto;border-radius:16px;background:radial-gradient(circle at center,#1e293b,#020617);border:1px solid rgba(56,189,248,0.3);"></canvas>
+        <div style="margin-top:10px;font-size:0.74rem;font-weight:800;color:#cbd5e1;">PAINT COLOR</div>
+        <div id="swatchRow" class="swatch-row"></div>
+        <div style="font-size:0.74rem;font-weight:800;color:#cbd5e1;margin-bottom:6px;">ACCESSORIES</div>
+        <div id="accRow" class="toggle-row"></div>
+      </div>
+
+      <div>
+        <div style="font-size:0.74rem;font-weight:800;color:#cbd5e1;margin-bottom:6px;">VEHICLE BODY TIERS</div>
+        <div id="tierList" class="tier-list"></div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;margin-top:14px;">
+      <button id="btnCloseGarage" class="btn btn-primary">SAVE &amp; CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAUSE OVERLAY -->
+<div id="pauseOverlay" class="overlay hidden">
+  <div class="glass modal modal-sm" style="text-align:center;">
+    <h2 style="margin:0 0 8px;color:#38bdf8;">DRIVE PAUSED</h2>
+    <p style="margin:0 0 18px;color:#cbd5e1;font-size:0.9rem;">Hazard lights on. Ready when you are.</p>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button id="btnResume" class="btn btn-primary">RESUME</button>
+      <button id="btnPauseGarage" class="btn btn-cyan">GARAGE</button>
+      <button id="btnPauseMenu" class="btn btn-secondary">MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ OVERLAY -->
+<div id="quizOverlay" class="overlay hidden">
+  <div class="glass modal" style="max-width:620px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <span id="qBadge" style="background:rgba(52,211,153,0.18);border:1px solid #34d399;color:#6ee7b7;padding:3px 10px;border-radius:999px;font-size:0.72rem;font-weight:800;">DESTINATION REACHED!</span>
+      <span id="qBonus" style="color:#fbbf24;font-weight:900;font-size:0.86rem;">+400 Arrival</span>
+    </div>
+    <h2 id="qTitle" style="margin:4px 0 4px;font-size:1.45rem;">Stage 1 Edu-Quiz</h2>
+    <div id="qUnlockMsg" class="hidden" style="margin:6px 0;padding:8px 12px;border-radius:10px;background:rgba(251,191,36,0.16);border:1px solid rgba(251,191,36,0.45);color:#fde68a;font-size:0.84rem;font-weight:800;"></div>
+    <div id="qPrompt" style="font-size:1.04rem;font-weight:700;background:rgba(15,23,42,0.85);padding:14px;border-radius:13px;border:1px solid rgba(255,255,255,0.08);margin-top:8px;"></div>
+    <div id="qOpts" class="quiz-opts"></div>
+    <div id="qFeedback" class="hidden" style="padding:11px 14px;border-radius:12px;margin-bottom:12px;font-size:0.86rem;"></div>
+    <div style="display:flex;justify-content:flex-end;">
+      <button id="btnQuizNext" class="btn btn-primary hidden">CONTINUE →</button>
+    </div>
+  </div>
+</div>
+
+<!-- END / WINNER SUMMARY OVERLAY -->
+<div id="endOverlay" class="overlay hidden">
+  <div class="glass modal" style="max-width:680px;text-align:center;">
+    <div style="font-size:2.6rem;">🏆</div>
+    <h2 id="endTitle" style="margin:4px 0 6px;font-size:1.95rem;color:#fbbf24;">ACADEMY COMPLETE!</h2>
+    <p id="endSub" style="margin:0 0 14px;color:#cbd5e1;"></p>
+    <div id="endStats" class="stat-grid"></div>
+    <div style="display:flex;gap:10px;margin-top:14px;">
+      <button id="btnReplay" class="btn btn-primary" style="flex:1;">PLAY AGAIN</button>
+      <button id="btnEndMenu" class="btn btn-secondary" style="flex:1;">MAIN MENU</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+
+  // =========================================================
+  // 1. SYNTHESIZED WEB AUDIO API SFX (100% OFFLINE)
+  // =========================================================
+  const sfx = {
+    ctx: null,
+    muted: false,
+    engOsc: null,
+    engGain: null,
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    },
+    startEngine() {
+      if (!this.ctx || this.muted || this.engOsc) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.value = 55;
+      gain.gain.value = 0.018;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 210;
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      this.engOsc = osc;
+      this.engGain = gain;
+    },
+    updateEngine(speedRatio) {
+      if (!this.engOsc || !this.ctx || this.muted) return;
+      const freq = 48 + speedRatio * 92;
+      this.engOsc.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.08);
+    },
+    stopEngine() {
+      if (this.engOsc) {
+        try { this.engOsc.stop(); } catch (e) {}
+        this.engOsc = null;
+        this.engGain = null;
+      }
+    },
+    tone(freq, dur, type = 'sine', vol = 0.08, slide = 0) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), now + dur);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    },
+    horn() {
+      this.tone(410, 0.22, 'sawtooth', 0.06);
+      this.tone(515, 0.22, 'sawtooth', 0.05);
+    },
+    brake() { this.tone(240, 0.12, 'triangle', 0.04, -120); },
+    pickup() { this.tone(660, 0.1, 'triangle', 0.08); setTimeout(() => this.tone(880, 0.14, 'triangle', 0.08), 80); },
+    crash() { this.tone(110, 0.3, 'sawtooth', 0.12, -60); },
+    warn() { this.tone(300, 0.16, 'square', 0.05, -60); },
+    correct() { this.tone(660, 0.12, 'triangle', 0.08); setTimeout(() => this.tone(990, 0.2, 'triangle', 0.09), 90); },
+    wrong() { this.tone(190, 0.28, 'sawtooth', 0.08, -70); },
+    fanfare() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.22, 'triangle', 0.08), i * 90)); }
+  };
+
+  // =========================================================
+  // 2. GARAGE TIERS, COLORS & ACCESSORIES
+  // =========================================================
+  const TIERS = [
+    { id: 0, name: 'Compact Sedan',      unlockAt: 0,  desc: 'Reliable starter city car' },
+    { id: 1, name: 'Turbo Hatch',        unlockAt: 3,  desc: 'Sporty grip & snappy handling' },
+    { id: 2, name: 'Executive Cruiser',  unlockAt: 7,  desc: 'Wide luxury stance & smooth ride' },
+    { id: 3, name: 'Pro Van / Sport Cab',unlockAt: 12, desc: 'Heavy-duty Taxi & Cargo body' },
+    { id: 4, name: 'Futuristic Cyber-Cab',unlockAt: 17, desc: 'High-tech neon aero flagship' }
+  ];
+
+  const COLORS = [
+    { name: 'Taxi Yellow', hex: '#fbbf24' },
+    { name: 'Emerald',     hex: '#10b981' },
+    { name: 'Sky Cyan',    hex: '#38bdf8' },
+    { name: 'Coral Red',   hex: '#f43f5e' },
+    { name: 'Royal Violet',hex: '#8b5cf6' },
+    { name: 'Pearl White', hex: '#f1f5f9' }
+  ];
+
+  const ACCESSORIES = [
+    { id: 'spoiler',  label: 'Rear Spoiler',    unlockAt: 2 },
+    { id: 'rack',     label: 'Roof Rack',       unlockAt: 5 },
+    { id: 'lightbar', label: 'LED Lightbar',    unlockAt: 9 },
+    { id: 'underglow',label: 'Neon Underglow',  unlockAt: 14 }
+  ];
+
+  const garage = {
+    clearedCount: 0,
+    tier: 0,
+    color: '#fbbf24',
+    spoiler: false,
+    rack: false,
+    lightbar: false,
+    underglow: false
+  };
+
+  try {
+    const saved = localStorage.getItem('citydrive_garage_v1');
+    if (saved) Object.assign(garage, JSON.parse(saved));
+  } catch (e) {}
+
+  function saveGarage() {
+    try { localStorage.setItem('citydrive_garage_v1', JSON.stringify(garage)); } catch (e) {}
+  }
+
+  // =========================================================
+  // 3. ALL 20 UNIQUELY THEMED STAGES & EDU-QUIZZES
+  // =========================================================
+  const STAGES = [
+    {
+      id: 1, name: 'Sunny Suburb Lane', mission: 'taxi', limit: 50, dist: 560, weather: 'none', night: false,
+      side: '#15803d', road: '#334155', line: '#fde047', rule: 'Keep speed under 50 & stop for the red light.',
+      quiz: { q: 'What should a driver do when a traffic light turns solid RED?', opts: ['Stop completely before the white line', 'Speed up to beat the crossing', 'Honk and drive through'], ans: 0, exp: 'A solid red light always requires a full stop behind the stop line.' }
+    },
+    {
+      id: 2, name: 'Market Street', mission: 'delivery', limit: 40, dist: 600, weather: 'none', night: false,
+      side: '#9a3412', road: '#475569', line: '#f8fafc', rule: 'Delivery! Keep speed under 40 to protect fragile goods.',
+      quiz: { q: 'Why are speed limits lower on busy market streets?', opts: ['Pedestrians and delivery carts share tight spaces', 'Engines stop working at high speed', 'To use more horn sound'], ans: 0, exp: 'Lower speeds give more time to stop for shoppers crossing the street.' }
+    },
+    {
+      id: 3, name: 'School Zone Crossing', mission: 'taxi', limit: 30, dist: 620, weather: 'none', night: false,
+      side: '#166534', road: '#334155', line: '#fde047', rule: 'School Zone! Slow to 30 & yield at crosswalks.',
+      quiz: { q: 'When a pedestrian steps into a zebra crosswalk, who has the right of way?', opts: ['The pedestrian crossing the road', 'The fastest taxi', 'The loudest truck'], ans: 0, exp: 'Pedestrians inside marked crosswalks always have the right of way.' }
+    },
+    {
+      id: 4, name: 'Rainy Downtown', mission: 'delivery', limit: 45, dist: 660, weather: 'rain', night: false,
+      side: '#1e293b', road: '#0f172a', line: '#94a3b8', rule: 'Wet road! Brake early & stay below 45.',
+      quiz: { q: 'How does rain affect your car’s braking distance?', opts: ['It increases stopping distance because tires have less grip', 'It makes brakes stop twice as fast', 'It has zero effect'], ans: 0, exp: 'Wet asphalt reduces friction, so drivers should slow down and leave extra space.' }
+    },
+    {
+      id: 5, name: 'Airport Express Loop', mission: 'taxi', limit: 70, dist: 720, weather: 'none', night: false,
+      side: '#334155', road: '#1e293b', line: '#38bdf8', rule: 'Express Lane! Watch buses & merge smoothly.',
+      quiz: { q: 'What should you do before changing lanes on an express road?', opts: ['Check mirrors, blind spots, and signal early', 'Swerve suddenly without looking', 'Close your eyes'], ans: 0, exp: 'Checking mirrors, blind spots, and signaling prevents side collisions.' }
+    },
+    {
+      id: 6, name: 'Harbor Pier', mission: 'delivery', limit: 45, dist: 680, weather: 'none', night: false,
+      side: '#0284c7', road: '#334155', line: '#fde047', rule: 'Port cargo zone! Watch out for wide trucks.',
+      quiz: { q: 'Why should you keep extra distance behind large cargo trucks?', opts: ['Trucks have larger blind spots and need more room to stop', 'Trucks drive backwards on highways', 'Small cars fly over them'], ans: 0, exp: 'If you cannot see a truck’s side mirrors, the truck driver cannot see you.' }
+    },
+    {
+      id: 7, name: 'Industrial Warehouse', mission: 'delivery', limit: 50, dist: 700, weather: 'none', night: false,
+      side: '#44403c', road: '#292524', line: '#fbbf24', rule: 'Heavy truck corridor! Respect 50 speed limit.',
+      quiz: { q: 'What does a flashing YELLOW traffic light mean?', opts: ['Slow down and proceed with caution', 'Stop and park overnight', 'Drive at maximum speed'], ans: 0, exp: 'Flashing yellow warns drivers to slow down and watch for hazards.' }
+    },
+    {
+      id: 8, name: 'Autumn Park Blvd', mission: 'taxi', limit: 45, dist: 690, weather: 'autumn', night: false,
+      side: '#9a3412', road: '#3f3f46', line: '#fef08a', rule: 'Falling leaves can be slippery. Stay under 45.',
+      quiz: { q: 'Why can wet fallen autumn leaves be dangerous on a road?', opts: ['They can reduce tire grip like ice', 'They make the steering wheel disappear', 'They turn red lights green'], ans: 0, exp: 'Wet leaves create a slick layer that reduces traction when braking.' }
+    },
+    {
+      id: 9, name: 'Construction Bypass', mission: 'delivery', limit: 35, dist: 720, weather: 'none', night: false,
+      side: '#78350f', road: '#292524', line: '#f97316', rule: 'Work Zone! Keep speed ≤ 35 & watch workers.',
+      quiz: { q: 'What color are most temporary road construction signs?', opts: ['Bright orange', 'Dark blue', 'Invisible clear'], ans: 0, exp: 'Orange alerts drivers to temporary work zones and changing lane patterns.' }
+    },
+    {
+      id: 10, name: 'Hospital Emergency Lane', mission: 'taxi', limit: 50, dist: 740, weather: 'none', night: false,
+      side: '#0f766e', road: '#1e293b', line: '#f8fafc', rule: 'Yield & move aside for Emergency vehicles!',
+      quiz: { q: 'When you hear a siren from an ambulance behind you, what should you do?', opts: ['Safely pull aside and yield the lane', 'Race ahead of the ambulance', 'Stop in the middle of the intersection'], ans: 0, exp: 'Clearing the lane quickly helps emergency responders save lives.' }
+    },
+    {
+      id: 11, name: 'Night Neon Strip', mission: 'taxi', limit: 55, dist: 760, weather: 'none', night: true,
+      side: '#09090b', road: '#111827', line: '#22d3ee', rule: 'Night drive! Headlights on & stay under 55.',
+      quiz: { q: 'When should you switch your headlights to low beams at night?', opts: ['When approaching oncoming cars or following behind another car', 'Only during sunny noon', 'Never'], ans: 0, exp: 'Low beams prevent dazzling other drivers while still lighting your lane.' }
+    },
+    {
+      id: 12, name: 'Foggy Bridge Crossing', mission: 'delivery', limit: 40, dist: 760, weather: 'fog', night: false,
+      side: '#334155', road: '#1e293b', line: '#cbd5e1', rule: 'Low visibility! Keep speed ≤ 40 on the bridge.',
+      quiz: { q: 'Why are high-beam headlights NOT recommended in thick fog?', opts: ['Light reflects off fog droplets and creates glare', 'They melt the bridge', 'They drain the tires'], ans: 0, exp: 'Low beams or fog lights aim downward to illuminate the road better.' }
+    },
+    {
+      id: 13, name: 'Desert Highway Outpost', mission: 'delivery', limit: 75, dist: 800, weather: 'none', night: false,
+      side: '#b45309', road: '#44403c', line: '#fde047', rule: 'Open desert highway! Keep steady control under 75.',
+      quiz: { q: 'On long straight highways, what is the safest way to avoid fatigue?', opts: ['Take regular rest breaks and stay hydrated', 'Drive faster to finish without resting', 'Text on your phone'], ans: 0, exp: 'Alertness is critical; fatigue slows reaction time significantly.' }
+    },
+    {
+      id: 14, name: 'Snowy Mountain Pass', mission: 'taxi', limit: 35, dist: 780, weather: 'snow', night: false,
+      side: '#cbd5e1', road: '#475569', line: '#38bdf8', rule: 'Icy snow road! Keep gentle speed ≤ 35.',
+      quiz: { q: 'What is the safest steering & braking habit on snowy roads?', opts: ['Smooth, gentle inputs with longer following distance', 'Hard sudden braking and sharp turns', 'Tailgating the truck ahead'], ans: 0, exp: 'Sudden movements break tire traction easily on snow or ice.' }
+    },
+    {
+      id: 15, name: 'Historic Old Town', mission: 'taxi', limit: 35, dist: 740, weather: 'none', night: false,
+      side: '#7c2d12', road: '#57534e', line: '#fef08a', rule: 'Narrow cobblestone street! Respect ≤ 35.',
+      quiz: { q: 'On narrow historic streets with parked cars, what should drivers watch for?', opts: ['Opening car doors and stepping pedestrians', 'Airplanes landing on sidewalks', 'Highway tolls'], ans: 0, exp: 'Scanning beside parked vehicles helps you react before someone steps out.' }
+    },
+    {
+      id: 16, name: 'University Campus', mission: 'delivery', limit: 30, dist: 740, weather: 'none', night: false,
+      side: '#15803d', road: '#334155', line: '#f8fafc', rule: 'Many bikes & crosswalks! Stay ≤ 30.',
+      quiz: { q: 'How should drivers share the road safely with bicycles and motorbikes?', opts: ['Give plenty of passing space and check blind spots', 'Honk loudly right beside them', 'Crowd them into the curb'], ans: 0, exp: 'Two-wheelers are smaller and less protected, so extra space saves lives.' }
+    },
+    {
+      id: 17, name: 'Solar Tech Park', mission: 'delivery', limit: 55, dist: 780, weather: 'none', night: false,
+      side: '#0f766e', road: '#1e293b', line: '#34d399', rule: 'Clean-energy campus! Maintain smooth speed ≤ 55.',
+      quiz: { q: 'What is one major environmental benefit of electric taxis and vans?', opts: ['Zero tailpipe emissions while driving', 'They never need tires', 'They make traffic lights disappear'], ans: 0, exp: 'EVs eliminate local exhaust pollution and keep city air cleaner.' }
+    },
+    {
+      id: 18, name: 'Coastal Cliff Road', mission: 'taxi', limit: 50, dist: 800, weather: 'rain', night: false,
+      side: '#0369a1', road: '#334155', line: '#fde047', rule: 'Coastal rain & curves! Drive safely under 50.',
+      quiz: { q: 'When should you slow down for a sharp curved road?', opts: ['BEFORE entering the curve', 'After you already leave the road', 'Only in the middle while honking'], ans: 0, exp: 'Slowing before a curve keeps your tires balanced and gripping smoothly.' }
+    },
+    {
+      id: 19, name: 'Festival Parade Street', mission: 'taxi', limit: 30, dist: 780, weather: 'autumn', night: true,
+      side: '#4c1d95', road: '#1e1b4b', line: '#fbbf24', rule: 'Crowded festival night! Stay ≤ 30 & yield.',
+      quiz: { q: 'When driving near big night crowds, what is most important?', opts: ['Patience, slow speed, and full attention on the road', 'Checking social media', 'Revving the engine'], ans: 0, exp: 'Crowds can be unpredictable; patience keeps everyone safe.' }
+    },
+    {
+      id: 20, name: 'Grand Metro Finale', mission: 'delivery', limit: 60, dist: 880, weather: 'rain', night: true,
+      side: '#1e1b4b', road: '#0f172a', line: '#22d3ee', rule: 'FINALE! Master rain, night lights & traffic ≤ 60.',
+      quiz: { q: 'GRAND QUIZ: Which habit makes you a true CityDrive Academy Master?', opts: ['Obeying speed limits, yielding to others, and staying alert in all weather', 'Ignoring red lights to arrive 2 seconds faster', 'Never checking mirrors'], ans: 0, exp: 'CONGRATULATIONS! You mastered all 20 stages of CityDrive Academy!' }
+    }
+  ];
+
+  // =========================================================
+  // 4. CANVAS, STATE & CORE VARIABLES
+  // =========================================================
+  const canvas = $('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = window.innerWidth, H = window.innerHeight;
+  function resize() { W = window.innerWidth; H = window.innerHeight; canvas.width = W; canvas.height = H; }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const STATE = { MENU: 0, PLAYING: 1, PAUSED: 2, QUIZ: 3, END: 4 };
+  let gameState = STATE.MENU;
+  let isTwoPlayer = false;
+  let selectedStageIdx = 0;
+  let activePlayerIdx = 0;
+  let players = [];
+  let stage = STAGES[0];
+  let returnFromGarage = STATE.MENU;
+
+  // Road geometry (centered 3-lane highway)
+  function getRoad() {
+    const rw = Math.min(460, Math.max(280, W * 0.56));
+    return { x: (W - rw) / 2, w: rw, lw: rw / 3 };
+  }
+
+  let car = {};
+  let traffic = [];
+  let lights = []; // traffic light + crosswalk events along distance
+  let scrollY = 0;
+  let distance = 0;
+  let fragility = 100;
+  let fare = 10;
+  let speedWarnCd = 0;
+  let toastTimer = 0;
+  let hornTimer = 0;
+
+  const keys = { up: false, down: false, left: false, right: false, horn: false };
+
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    toastTimer = 2.4;
+  }
+
+  // =========================================================
+  // 5. MENU, STAGE GRID & GARAGE UI
+  // =========================================================
+  function buildStageGrid() {
+    const grid = $('stageGrid');
+    grid.innerHTML = '';
+    STAGES.forEach((st, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'stage-card' + (idx === selectedStageIdx ? ' selected' : '');
+      const tag = st.mission === 'taxi'
+        ? '<span class="tag tag-taxi">TAXI</span>'
+        : '<span class="tag tag-del">DEL</span>';
+      btn.innerHTML = `<div style="font-size:0.66rem;color:#38bdf8;font-weight:900;">S${st.id}${tag}</div><div style="font-size:0.76rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${st.name}</div>`;
+      btn.onclick = () => {
+        selectedStageIdx = idx;
+        $('launchNum').textContent = st.id;
+        buildStageGrid();
+        sfx.pickup();
+      };
+      grid.appendChild(btn);
+    });
+  }
+
+  function renderGaragePreview() {
+    const gc = $('garageCanvas');
+    const gctx = gc.getContext('2d');
+    gctx.clearRect(0, 0, gc.width, gc.height);
+    gctx.save();
+    gctx.translate(gc.width / 2, gc.height / 2 + 6);
+    gctx.scale(2.1, 2.1);
+    drawPlayerCarShape(gctx, 0, 0, 0, 'taxi', garage);
+    gctx.restore();
+  }
+
+  function openGarage() {
+    returnFromGarage = gameState;
+    if (gameState === STATE.PLAYING) { sfx.stopEngine(); gameState = STATE.PAUSED; }
+    $('gCleared').textContent = garage.clearedCount;
+
+    // Swatches
+    const sr = $('swatchRow');
+    sr.innerHTML = '';
+    COLORS.forEach(c => {
+      const d = document.createElement('button');
+      d.className = 'swatch' + (garage.color === c.hex ? ' active' : '');
+      d.style.background = c.hex;
+      d.title = c.name;
+      d.onclick = () => { garage.color = c.hex; saveGarage(); openGarage(); sfx.pickup(); };
+      sr.appendChild(d);
+    });
+
+    // Accessories
+    const ar = $('accRow');
+    ar.innerHTML = '';
+    ACCESSORIES.forEach(a => {
+      const unlocked = garage.clearedCount >= a.unlockAt;
+      const b = document.createElement('button');
+      b.className = 'acc-btn' + (garage[a.id] ? ' active' : '') + (!unlocked ? ' locked' : '');
+      b.textContent = unlocked ? (garage[a.id] ? `✓ ${a.label}` : a.label) : `🔒 ${a.label} (S${a.unlockAt})`;
+      b.onclick = () => {
+        if (!unlocked) return;
+        garage[a.id] = !garage[a.id];
+        saveGarage();
+        openGarage();
+        sfx.pickup();
+      };
+      ar.appendChild(b);
+    });
+
+    // Body Tiers
+    const tl = $('tierList');
+    tl.innerHTML = '';
+    TIERS.forEach(t => {
+      const unlocked = garage.clearedCount >= t.unlockAt;
+      const b = document.createElement('button');
+      b.className = 'tier-item' + (garage.tier === t.id ? ' active' : '') + (!unlocked ? ' locked' : '');
+      b.innerHTML = `
+        <div>
+          <div style="font-weight:800;font-size:0.88rem;">${unlocked ? '' : '🔒 '}${t.name}</div>
+          <div style="font-size:0.72rem;color:#94a3b8;">${t.desc}</div>
+        </div>
+        <div style="font-size:0.72rem;font-weight:900;color:${unlocked ? '#34d399' : '#fbbf24'};">
+          ${garage.tier === t.id ? 'EQUIPPED' : (unlocked ? 'SELECT' : `Clear S${t.unlockAt}`)}
+        </div>`;
+      b.onclick = () => {
+        if (!unlocked) return;
+        garage.tier = t.id;
+        saveGarage();
+        openGarage();
+        sfx.fanfare();
+      };
+      tl.appendChild(b);
+    });
+
+    renderGaragePreview();
+    $('garageOverlay').classList.remove('hidden');
+  }
+
+  $('btnCloseGarage').onclick = () => {
+    $('garageOverlay').classList.add('hidden');
+    if (returnFromGarage === STATE.PLAYING) {
+      gameState = STATE.PLAYING;
+      sfx.startEngine();
+    }
+  };
+  $('btnMenuGarage').onclick = openGarage;
+  $('btnHudGarage').onclick = openGarage;
+  $('btnPauseGarage').onclick = () => { $('pauseOverlay').classList.add('hidden'); openGarage(); };
+
+  // =========================================================
+  // 6. STAGE SETUP & HUD
+  // =========================================================
+  function setupStage(stageIdx) {
+    stage = STAGES[stageIdx];
+    const road = getRoad();
+    car = {
+      x: road.x + road.lw * 1.5,
+      y: H - 120,
+      vx: 0,
+      speed: 0, // 0..100 km/h
+      angle: 0,
+      invuln: 0
+    };
+    distance = 0;
+    scrollY = 0;
+    fragility = 100;
+    fare = 12;
+    traffic = [];
+    lights = [
+      { dist: stage.dist * 0.35, state: 'red', timer: 3.8, passed: false, penalized: false },
+      { dist: stage.dist * 0.72, state: 'green', timer: 2.5, passed: false, penalized: false }
+    ];
+    for (let i = 0; i < 4; i++) spawnTraffic(-150 - i * 240);
+    updateHUD();
+  }
+
+  function spawnTraffic(yPos) {
+    const road = getRoad();
+    const lane = Math.floor(Math.random() * 3);
+    const pool = ['car', 'car', 'bike', 'bus', 'truck', 'emergency'];
+    const type = pool[Math.floor(Math.random() * pool.length)];
+    traffic.push({
+      type,
+      lane,
+      x: road.x + road.lw * (lane + 0.5),
+      y: yPos !== undefined ? yPos : -110 - Math.random() * 140,
+      speed: type === 'bike' ? 32 : (type === 'bus' || type === 'truck' ? 18 : (type === 'emergency' ? 42 : 26)),
+      color: ['#ef4444', '#38bdf8', '#a855f7', '#34d399', '#f97316', '#e2e8f0'][Math.floor(Math.random() * 6)]
+    });
+  }
+
+  function updateHUD() {
+    const p = players[activePlayerIdx];
+    if (!p) return;
+    $('hDriver').textContent = isTwoPlayer ? `P${activePlayerIdx + 1}: ${p.name}` : p.name;
+    const badge = $('hMissionBadge');
+    badge.textContent = stage.mission === 'taxi' ? 'TAXI' : 'DELIVERY';
+    badge.className = 'tag ' + (stage.mission === 'taxi' ? 'tag-taxi' : 'tag-del');
+    $('hStage').textContent = `S${stage.id}: ${stage.name}`;
+    $('hScore').textContent = p.score.toLocaleString();
+    $('hLives').textContent = '❤️'.repeat(Math.max(0, p.lives)) + '🖤'.repeat(Math.max(0, 3 - p.lives));
+    $('hStars').textContent = `⭐ ${p.stars}`;
+
+    const spd = Math.round(car.speed);
+    $('hSpeed').textContent = spd;
+    $('hSpeed').style.color = spd > stage.limit + 6 ? '#fb7185' : '#38bdf8';
+    $('hLimit').textContent = stage.limit;
+
+    if (stage.mission === 'taxi') {
+      $('hExtraLbl').textContent = 'FARE';
+      $('hExtraVal').textContent = `$${Math.round(fare)}`;
+      $('hExtraVal').style.color = '#fbbf24';
+    } else {
+      $('hExtraLbl').textContent = 'CARGO';
+      $('hExtraVal').textContent = `${Math.round(fragility)}%`;
+      $('hExtraVal').style.color = fragility < 45 ? '#fb7185' : '#34d399';
+    }
+
+    $('hGpsTitle').textContent = stage.mission === 'taxi' ? 'GPS: PASSENGER DROP-OFF' : 'GPS: EXPRESS DELIVERY';
+    $('hRuleText').textContent = stage.rule;
+    const d = Math.min(stage.dist, Math.floor(distance));
+    $('hDistText').textContent = `${d} / ${stage.dist}m`;
+    $('hDistBar').style.width = `${Math.min(100, (d / stage.dist) * 100)}%`;
+  }
+
+  function startSession() {
+    sfx.init();
+    sfx.pickup();
+    const n1 = $('nameP1').value.trim() || 'Driver Alex';
+    const n2 = $('nameP2').value.trim() || 'Driver Sam';
+    players = [{ name: n1, score: 0, lives: 3, stars: 0, stageIdx: selectedStageIdx, finished: false }];
+    if (isTwoPlayer) {
+      players.push({ name: n2, score: 0, lives: 3, stars: 0, stageIdx: selectedStageIdx, finished: false });
+    }
+    activePlayerIdx = 0;
+    $('menuOverlay').classList.add('hidden');
+    $('endOverlay').classList.add('hidden');
+    $('hud').classList.remove('hidden');
+    $('touchControls').classList.remove('hidden');
+    setupStage(players[0].stageIdx);
+    gameState = STATE.PLAYING;
+    sfx.startEngine();
+  }
+
+  function handleCrash(reason) {
+    if (car.invuln > 0) return;
+    sfx.crash();
+    const p = players[activePlayerIdx];
+    p.lives--;
+    fragility = Math.max(0, fragility - 25);
+    car.speed *= 0.2;
+    car.invuln = 1.6;
+    showToast(reason);
+
+    if (p.lives <= 0) {
+      p.finished = true;
+      if (isTwoPlayer && players.some(pl => !pl.finished)) {
+        activePlayerIdx = (activePlayerIdx + 1) % players.length;
+        if (players[activePlayerIdx].finished) activePlayerIdx = 0;
+        setupStage(players[activePlayerIdx].stageIdx);
+        updateHUD();
+      } else {
+        showEndSummary('DRIVE ENDED', reason);
+      }
+    }
+  }
+
+  function openQuiz() {
+    sfx.stopEngine();
+    sfx.fanfare();
+    gameState = STATE.QUIZ;
+    const p = players[activePlayerIdx];
+    const arrivalBonus = stage.mission === 'taxi' ? Math.round(fare * 15) : Math.round(fragility * 4);
+    p.score += 300 + arrivalBonus;
+    p.stars += 1;
+
+    // Unlock Garage progression
+    const newCleared = Math.max(garage.clearedCount, stage.id);
+    const unlockedSomething = newCleared > garage.clearedCount;
+    garage.clearedCount = newCleared;
+    saveGarage();
+
+    $('qBadge').textContent = `${p.name} • STAGE ${stage.id} ARRIVED!`;
+    $('qBonus').textContent = `+${300 + arrivalBonus} Arrival + ⭐1`;
+    $('qTitle').textContent = `${stage.name} Edu-Quiz`;
+
+    const um = $('qUnlockMsg');
+    if (unlockedSomething) {
+      const msgs = [];
+      TIERS.forEach(t => { if (t.unlockAt === newCleared) msgs.push(`New Body: ${t.name}`); });
+      ACCESSORIES.forEach(a => { if (a.unlockAt === newCleared) msgs.push(`New Upgrade: ${a.label}`); });
+      if (msgs.length) {
+        um.classList.remove('hidden');
+        um.textContent = `🔓 GARAGE UNLOCKED: ${msgs.join(' • ')}`;
+      } else um.classList.add('hidden');
+    } else um.classList.add('hidden');
+
+    $('qPrompt').textContent = stage.quiz.q;
+    $('qFeedback').classList.add('hidden');
+    $('btnQuizNext').classList.add('hidden');
+
+    const opts = $('qOpts');
+    opts.innerHTML = '';
+    stage.quiz.opts.forEach((txt, i) => {
+      const b = document.createElement('button');
+      b.className = 'quiz-opt';
+      b.textContent = `${String.fromCharCode(65 + i)}. ${txt}`;
+      b.onclick = () => answerQuiz(i, b);
+      opts.appendChild(b);
+    });
+    $('quizOverlay').classList.remove('hidden');
+  }
+
+  function answerQuiz(idx, btn) {
+    const p = players[activePlayerIdx];
+    const all = Array.from($('qOpts').children);
+    all.forEach(b => b.disabled = true);
+    const fb = $('qFeedback');
+    fb.classList.remove('hidden');
+    if (idx === stage.quiz.ans) {
+      sfx.correct();
+      p.score += 500;
+      p.stars += 1;
+      btn.classList.add('correct');
+      fb.style.background = 'rgba(16,185,129,0.22)';
+      fb.style.border = '1px solid #34d399';
+      fb.innerHTML = `<b style="color:#34d399;">Correct! +500 Bonus Points!</b><br/>${stage.quiz.exp}`;
+    } else {
+      sfx.wrong();
+      btn.classList.add('wrong');
+      all[stage.quiz.ans].classList.add('correct');
+      fb.style.background = 'rgba(244,63,94,0.22)';
+      fb.style.border = '1px solid #fb7185';
+      fb.innerHTML = `<b style="color:#fda4af;">Good try!</b><br/>${stage.quiz.exp}`;
+    }
+    $('btnQuizNext').classList.remove('hidden');
+  }
+
+  $('btnQuizNext').onclick = () => {
+    $('quizOverlay').classList.add('hidden');
+    const p = players[activePlayerIdx];
+    if (p.stageIdx < STAGES.length - 1) p.stageIdx++;
+    else p.finished = true;
+
+    if (isTwoPlayer) {
+      const next = (activePlayerIdx + 1) % players.length;
+      if (!players[next].finished) activePlayerIdx = next;
+      if (players.every(pl => pl.finished)) {
+        showEndSummary('ACADEMY COMPLETE!', 'Head-to-Head CityDrive Results');
+        return;
+      }
+    } else if (p.finished) {
+      showEndSummary('GRADUATION COMPLETE!', 'You conquered all 20 streets of CityDrive Academy!');
+      return;
+    }
+
+    setupStage(players[activePlayerIdx].stageIdx);
+    gameState = STATE.PLAYING;
+    sfx.startEngine();
+  };
+
+  function showEndSummary(title, sub) {
+    sfx.stopEngine();
+    gameState = STATE.END;
+    $('hud').classList.add('hidden');
+    $('touchControls').classList.add('hidden');
+    $('endTitle').textContent = title;
+    $('endSub').textContent = sub;
+
+    const wrap = $('endStats');
+    wrap.innerHTML = '';
+    if (isTwoPlayer) {
+      const [a, b] = players;
+      const tie = a.score === b.score;
+      const p1Win = a.score > b.score;
+      $('endTitle').textContent = tie ? "IT'S A TIE!" : (p1Win ? `${a.name.toUpperCase()} WINS!` : `${b.name.toUpperCase()} WINS!`);
+      players.forEach((pl, i) => {
+        const crown = !tie && ((i === 0 && p1Win) || (i === 1 && !p1Win)) ? ' 👑' : '';
+        const box = document.createElement('div');
+        box.className = 'stat-box';
+        box.style.borderColor = i === 0 ? 'rgba(52,211,153,0.55)' : 'rgba(56,189,248,0.55)';
+        box.innerHTML = `
+          <div style="font-weight:900;color:${i === 0 ? '#34d399' : '#38bdf8'};margin-bottom:6px;">P${i + 1}: ${pl.name}${crown}</div>
+          <div class="stat-line"><span style="color:#94a3b8;">Score</span><b>${pl.score.toLocaleString()}</b></div>
+          <div class="stat-line"><span style="color:#94a3b8;">Stars</span><b style="color:#fbbf24;">⭐ ${pl.stars}</b></div>
+          <div class="stat-line"><span style="color:#94a3b8;">Stage</span><b>${pl.stageIdx + 1} / 20</b></div>`;
+        wrap.appendChild(box);
+      });
+    } else {
+      const pl = players[0];
+      const box = document.createElement('div');
+      box.className = 'stat-box';
+      box.style.gridColumn = '1 / -1';
+      box.innerHTML = `
+        <div style="font-weight:900;color:#34d399;margin-bottom:6px;">${pl.name}</div>
+        <div class="stat-line"><span style="color:#94a3b8;">Final Score</span><b>${pl.score.toLocaleString()}</b></div>
+        <div class="stat-line"><span style="color:#94a3b8;">Stars Earned</span><b style="color:#fbbf24;">⭐ ${pl.stars}</b></div>
+        <div class="stat-line"><span style="color:#94a3b8;">Garage Unlocked</span><b>${garage.clearedCount} / 20 Stages</b></div>`;
+      wrap.appendChild(box);
+    }
+    $('endOverlay').classList.remove('hidden');
+  }
+
+  // =========================================================
+  // 7. INPUT HANDLING (KEYBOARD + TOUCH)
+  // =========================================================
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = true;
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = true;
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
+    if (e.code === 'Space') {
+      keys.down = true;
+      if (hornTimer <= 0 && gameState === STATE.PLAYING) { sfx.horn(); hornTimer = 0.35; }
+    }
+    if ((e.code === 'KeyP' || e.code === 'Escape') && gameState === STATE.PLAYING) {
+      gameState = STATE.PAUSED; sfx.stopEngine(); $('pauseOverlay').classList.remove('hidden');
+    } else if ((e.code === 'KeyP' || e.code === 'Escape') && gameState === STATE.PAUSED) {
+      $('pauseOverlay').classList.add('hidden'); gameState = STATE.PLAYING; sfx.startEngine();
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = false;
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = false;
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+    if (e.code === 'Space') keys.down = false;
+  });
+
+  document.querySelectorAll('[data-key]').forEach(btn => {
+    const k = btn.dataset.key;
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (k === 'horn') { sfx.horn(); return; }
+      keys[k] = true;
+    });
+    btn.addEventListener('pointerup', (e) => { e.preventDefault(); if (k !== 'horn') keys[k] = false; });
+    btn.addEventListener('pointerleave', () => { if (k !== 'horn') keys[k] = false; });
+  });
+
+  $('mode1P').onclick = () => {
+    isTwoPlayer = false;
+    $('mode1P').classList.add('active'); $('mode2P').classList.remove('active');
+    $('p2NameWrap').classList.add('hidden'); sfx.pickup();
+  };
+  $('mode2P').onclick = () => {
+    isTwoPlayer = true;
+    $('mode2P').classList.add('active'); $('mode1P').classList.remove('active');
+    $('p2NameWrap').classList.remove('hidden'); sfx.pickup();
+  };
+  $('btnLaunch').onclick = startSession;
+  $('btnReplay').onclick = startSession;
+  $('btnEndMenu').onclick = () => { sfx.stopEngine(); $('endOverlay').classList.add('hidden'); $('menuOverlay').classList.remove('hidden'); gameState = STATE.MENU; };
+  $('btnPause').onclick = () => { if (gameState === STATE.PLAYING) { gameState = STATE.PAUSED; sfx.stopEngine(); $('pauseOverlay').classList.remove('hidden'); } };
+  $('btnResume').onclick = () => { $('pauseOverlay').classList.add('hidden'); gameState = STATE.PLAYING; sfx.startEngine(); };
+  $('btnPauseMenu').onclick = () => { sfx.stopEngine(); $('pauseOverlay').classList.add('hidden'); $('hud').classList.add('hidden'); $('touchControls').classList.add('hidden'); $('menuOverlay').classList.remove('hidden'); gameState = STATE.MENU; };
+
+  function toggleMute() {
+    sfx.muted = !sfx.muted;
+    if (sfx.muted) sfx.stopEngine();
+    else if (gameState === STATE.PLAYING) sfx.startEngine();
+    $('btnMute').textContent = sfx.muted ? '🔇' : '🔊';
+    $('btnMenuMute').textContent = sfx.muted ? '🔇 OFF' : '🔊 ON';
+  }
+  $('btnMute').onclick = toggleMute;
+  $('btnMenuMute').onclick = toggleMute;
+
+  // =========================================================
+  // 8. GAME UPDATE LOOP
+  // =========================================================
+  function update(dt) {
+    const road = getRoad();
+    if (hornTimer > 0) hornTimer -= dt;
+    if (car.invuln > 0) car.invuln -= dt;
+    if (speedWarnCd > 0) speedWarnCd -= dt;
+
+    // Acceleration & braking
+    const accel = 46 + garage.tier * 4;
+    if (keys.up) car.speed = Math.min(95, car.speed + accel * dt);
+    else if (keys.down) { car.speed = Math.max(0, car.speed - 92 * dt); }
+    else car.speed = Math.max(0, car.speed - 24 * dt);
+
+    // Steering
+    const steerSpd = 270 + garage.tier * 18;
+    if (keys.left) { car.vx = -steerSpd; car.angle = -0.14; }
+    else if (keys.right) { car.vx = steerSpd; car.angle = 0.14; }
+    else { car.vx = 0; car.angle *= 0.85; }
+
+    car.x += car.vx * dt;
+    car.x = Math.max(road.x + 26, Math.min(road.x + road.w - 26, car.x));
+
+    const worldStep = car.speed * 5.2 * dt;
+    scrollY += worldStep;
+    distance += car.speed * 0.48 * dt;
+    fare += car.speed * 0.015 * dt;
+    sfx.updateEngine(car.speed / 95);
+
+    // Speed limit check
+    if (car.speed > stage.limit + 8 && speedWarnCd <= 0) {
+      speedWarnCd = 1.6;
+      sfx.warn();
+      if (stage.mission === 'delivery') fragility = Math.max(0, fragility - 4);
+      players[activePlayerIdx].score = Math.max(0, players[activePlayerIdx].score - 15);
+      showToast(`SLOW DOWN! Limit is ${stage.limit}`);
+    }
+
+    // Traffic lights & crosswalks
+    lights.forEach(l => {
+      l.timer -= dt;
+      if (l.timer <= 0) {
+        l.state = l.state === 'red' ? 'green' : 'red';
+        l.timer = l.state === 'red' ? 3.8 : 4.2;
+      }
+      if (!l.passed && distance >= l.dist) {
+        l.passed = true;
+        if (l.state === 'red' && car.speed > 16) {
+          l.penalized = true;
+          sfx.warn();
+          players[activePlayerIdx].score = Math.max(0, players[activePlayerIdx].score - 50);
+          showToast('RED LIGHT VIOLATION! (-50 pts)');
+        } else {
+          players[activePlayerIdx].score += 40;
+          showToast('Good Road Discipline! (+40 pts)');
+        }
+      }
+    });
+
+    // Traffic update & collision
+    for (let i = traffic.length - 1; i >= 0; i--) {
+      const t = traffic[i];
+      t.y += (car.speed * 3.8 - t.speed * 2.2) * dt;
+      const hw = t.type === 'bike' ? 14 : (t.type === 'bus' || t.type === 'truck' ? 26 : 22);
+      const hh = t.type === 'bike' ? 22 : (t.type === 'bus' || t.type === 'truck' ? 42 : 30);
+
+      if (Math.abs(car.x - t.x) < hw + 18 && Math.abs(car.y - t.y) < hh + 24) {
+        handleCrash(t.type === 'emergency' ? 'Yield to Emergency Vehicles!' : 'Traffic Collision!');
+        t.y -= 160;
+      }
+      if (t.y > H + 120) {
+        traffic.splice(i, 1);
+        spawnTraffic();
+        players[activePlayerIdx].score += 10;
+      }
+    }
+
+    // Destination check
+    if (distance >= stage.dist) {
+      distance = stage.dist;
+      updateHUD();
+      openQuiz();
+      return;
+    }
+
+    updateHUD();
+  }
+
+  // =========================================================
+  // 9. PROCEDURAL 2D CANVAS RENDERING
+  // =========================================================
+  function drawPlayerCarShape(c, x, y, angle, mission, g) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle);
+
+    const w = g.tier >= 3 ? 38 : (g.tier === 2 ? 36 : 32);
+    const h = g.tier >= 3 ? 64 : (g.tier === 2 ? 60 : 54);
+
+    // Neon Underglow
+    if (g.underglow) {
+      c.shadowColor = '#22d3ee';
+      c.shadowBlur = 18;
+      c.fillStyle = 'rgba(34,211,238,0.28)';
+      c.fillRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8);
+      c.shadowBlur = 0;
+    }
+
+    // Shadow
+    c.fillStyle = 'rgba(0,0,0,0.45)';
+    c.fillRect(-w / 2 + 4, -h / 2 + 6, w, h);
+
+    // Wheels
+    c.fillStyle = '#0f172a';
+    c.fillRect(-w / 2 - 3, -h / 2 + 8, 5, 13);
+    c.fillRect(w / 2 - 2, -h / 2 + 8, 5, 13);
+    c.fillRect(-w / 2 - 3, h / 2 - 20, 5, 13);
+    c.fillRect(w / 2 - 2, h / 2 - 20, 5, 13);
+
+    // Main Body
+    c.fillStyle = g.color;
+    c.beginPath();
+    c.roundRect(-w / 2, -h / 2, w, h, g.tier === 4 ? 10 : 7);
+    c.fill();
+    c.strokeStyle = 'rgba(255,255,255,0.45)';
+    c.lineWidth = 1.5;
+    c.stroke();
+
+    // Windshield
+    c.fillStyle = '#0f172a';
+    c.fillRect(-w / 2 + 5, -h / 2 + 12, w - 10, 14);
+    c.fillStyle = '#38bdf8';
+    c.fillRect(-w / 2 + 7, -h / 2 + 14, w - 14, 5);
+
+    // Roof Rack
+    if (g.rack) {
+      c.strokeStyle = '#e2e8f0';
+      c.lineWidth = 2;
+      c.strokeRect(-w / 2 + 7, -6, w - 14, 18);
+    }
+
+    // LED Lightbar
+    if (g.lightbar) {
+      c.fillStyle = '#22d3ee';
+      c.fillRect(-w / 2 + 6, -h / 2 + 6, w - 12, 4);
+    }
+
+    // Mission Marker (Taxi sign or Delivery box)
+    if (mission === 'taxi') {
+      c.fillStyle = '#111827';
+      c.fillRect(-10, -4, 20, 8);
+      c.fillStyle = '#fbbf24';
+      c.font = '900 5.5px sans-serif';
+      c.textAlign = 'center';
+      c.fillText('TAXI', 0, 2);
+    } else {
+      c.fillStyle = '#d97706';
+      c.fillRect(-9, 6, 18, 14);
+      c.strokeStyle = '#fef3c7';
+      c.lineWidth = 1.2;
+      c.strokeRect(-9, 6, 18, 14);
+    }
+
+    // Rear Spoiler
+    if (g.spoiler) {
+      c.fillStyle = '#0f172a';
+      c.fillRect(-w / 2 - 2, h / 2 - 6, w + 4, 5);
+    }
+
+    // Headlights
+    c.fillStyle = '#fef08a';
+    c.fillRect(-w / 2 + 4, -h / 2, 7, 3);
+    c.fillRect(w / 2 - 11, -h / 2, 7, 3);
+
+    c.restore();
+  }
+
+  function render() {
+    const road = getRoad();
+
+    // Roadside environment
+    ctx.fillStyle = stage.side;
+    ctx.fillRect(0, 0, W, H);
+
+    // Sidewalks
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(road.x - 18, 0, 18, H);
+    ctx.fillRect(road.x + road.w, 0, 18, H);
+
+    // Trees / lampposts scrolling
+    const treeStep = 140;
+    const off = scrollY % treeStep;
+    for (let y = -treeStep + off; y < H + treeStep; y += treeStep) {
+      ctx.fillStyle = stage.night ? '#fde047' : '#166534';
+      ctx.beginPath(); ctx.arc(road.x - 42, y, stage.night ? 8 : 18, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(road.x + road.w + 42, y + 40, stage.night ? 8 : 18, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Asphalt Road
+    ctx.fillStyle = stage.road;
+    ctx.fillRect(road.x, 0, road.w, H);
+
+    // Dashed Lane Markings
+    ctx.strokeStyle = stage.line;
+    ctx.lineWidth = 4;
+    ctx.setLineDash([28, 28]);
+    ctx.lineDashOffset = -scrollY;
+    for (let l = 1; l < 3; l++) {
+      ctx.beginPath();
+      ctx.moveTo(road.x + road.lw * l, 0);
+      ctx.lineTo(road.x + road.lw * l, H);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // Crosswalks & Traffic Lights
+    lights.forEach(l => {
+      const ly = car.y - (l.dist - distance) * 6.5;
+      if (ly > -80 && ly < H + 80) {
+        // Zebra stripes
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        for (let sx = road.x + 12; sx < road.x + road.w - 18; sx += 30) {
+          ctx.fillRect(sx, ly - 10, 18, 20);
+        }
+        // Light pole
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(road.x + road.w + 18, ly - 24, 18, 44);
+        ctx.fillStyle = l.state === 'red' ? '#ef4444' : '#22c55e';
+        ctx.beginPath();
+        ctx.arc(road.x + road.w + 27, l.state === 'red' ? ly - 12 : ly + 8, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // Destination Finish Zone
+    const finY = car.y - (stage.dist - distance) * 6.5;
+    if (finY > -100 && finY < H + 100) {
+      ctx.fillStyle = stage.mission === 'taxi' ? 'rgba(251,191,36,0.32)' : 'rgba(52,211,153,0.32)';
+      ctx.fillRect(road.x, finY - 24, road.w, 48);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(stage.mission === 'taxi' ? 'TAXI DROP-OFF ZONE' : 'DELIVERY DOCK', road.x + road.w / 2, finY + 6);
+    }
+
+    // Traffic Vehicles
+    traffic.forEach(t => {
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      const w = t.type === 'bike' ? 18 : (t.type === 'bus' || t.type === 'truck' ? 40 : 32);
+      const h = t.type === 'bike' ? 36 : (t.type === 'bus' || t.type === 'truck' ? 76 : 54);
+      ctx.fillStyle = t.type === 'emergency' ? '#f8fafc' : t.color;
+      ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 6); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-w / 2 + 4, -h / 2 + 10, w - 8, 12);
+      if (t.type === 'emergency') {
+        const flash = Math.floor(performance.now() / 160) % 2 === 0;
+        ctx.fillStyle = flash ? '#ef4444' : '#38bdf8';
+        ctx.fillRect(-w / 2 + 6, -4, w - 12, 8);
+      }
+      ctx.restore();
+    });
+
+    // Player Car + Headlight beams on night stages
+    if (stage.night) {
+      const beam = ctx.createLinearGradient(car.x, car.y - 24, car.x, car.y - 220);
+      beam.addColorStop(0, 'rgba(254,240,138,0.42)');
+      beam.addColorStop(1, 'rgba(254,240,138,0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(car.x - 16, car.y - 24);
+      ctx.lineTo(car.x + 16, car.y - 24);
+      ctx.lineTo(car.x + 74, car.y - 230);
+      ctx.lineTo(car.x - 74, car.y - 230);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    if (!(car.invuln > 0 && Math.floor(car.invuln * 10) % 2 === 0)) {
+      drawPlayerCarShape(ctx, car.x, car.y, car.angle, stage.mission, garage);
+    }
+
+    // Weather Effects
+    const now = performance.now() * 0.001;
+    if (stage.weather === 'rain') {
+      ctx.strokeStyle = 'rgba(186,230,253,0.42)'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i < 65; i++) {
+        const rx = ((i * 97 + now * 220) % (W + 40)) - 20;
+        const ry = (i * 173 + now * 680) % H;
+        ctx.moveTo(rx, ry); ctx.lineTo(rx - 6, ry + 18);
+      }
+      ctx.stroke();
+    } else if (stage.weather === 'snow') {
+      ctx.fillStyle = 'rgba(255,255,255,0.78)';
+      for (let i = 0; i < 50; i++) {
+        const sx = ((i * 113 + Math.sin(now + i) * 30) % W + W) % W;
+        const sy = (i * 131 + now * 95) % H;
+        ctx.beginPath(); ctx.arc(sx, sy, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (stage.weather === 'autumn') {
+      ctx.fillStyle = '#f97316';
+      for (let i = 0; i < 24; i++) {
+        const lx = ((i * 147 + Math.sin(now * 2 + i) * 45) % W + W) % W;
+        const ly = (i * 93 + now * 110) % H;
+        ctx.fillRect(lx, ly, 7, 4);
+      }
+    } else if (stage.weather === 'fog') {
+      ctx.fillStyle = 'rgba(226,232,240,0.22)';
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // =========================================================
+  // 10. MAIN LOOP
+  // =========================================================
+  let lastTs = 0;
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    if (toastTimer > 0) {
+      toastTimer -= dt;
+      if (toastTimer <= 0) $('toast').classList.add('hidden');
+    }
+
+    if (gameState === STATE.PLAYING) update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  window.onload = () => {
+    buildStageGrid();
+    setupStage(0);
+    requestAnimationFrame(loop);
+  };
+})();
+</script>
+</body>
+</html>

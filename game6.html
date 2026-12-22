@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>SkyPilot Academy: Edu-Chopper</title>
+<style>
+  :root {
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --panel: rgba(9, 17, 36, 0.88);
+    --border: rgba(56, 189, 248, 0.32);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #020617;
+    color: var(--text);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  canvas#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .hidden { display: none !important; }
+
+  .glass {
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: radial-gradient(circle at center, rgba(15, 23, 42, 0.45), rgba(2, 6, 23, 0.88));
+  }
+
+  .modal {
+    width: min(880px, 100%);
+    max-height: 92vh;
+    overflow-y: auto;
+    border-radius: 22px;
+    padding: 22px 24px;
+  }
+
+  .modal-sm { width: min(500px, 100%); }
+
+  .title {
+    margin: 0;
+    font-size: clamp(1.7rem, 4vw, 2.8rem);
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    background: linear-gradient(90deg, #38bdf8, #f8fafc, #34d399, #fbbf24);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .btn {
+    border: none;
+    cursor: pointer;
+    font-weight: 800;
+    border-radius: 13px;
+    padding: 11px 18px;
+    font-size: 0.92rem;
+    transition: transform 0.12s ease, filter 0.12s ease;
+  }
+  .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn:active { transform: translateY(1px) scale(0.98); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #38bdf8, #34d399);
+    color: #020617;
+    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.35);
+  }
+  .btn-secondary {
+    background: rgba(30, 41, 59, 0.95);
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+  }
+  .btn-amber {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #020617;
+  }
+
+  .mode-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 14px 0;
+  }
+  @media (max-width: 560px) { .mode-row { grid-template-columns: 1fr; } }
+
+  .mode-pill {
+    cursor: pointer;
+    text-align: left;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: #f8fafc;
+    transition: all 0.15s ease;
+  }
+  .mode-pill.active {
+    border-color: var(--cyan);
+    background: rgba(14, 165, 233, 0.18);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.25);
+  }
+
+  .name-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 560px) { .name-row { grid-template-columns: 1fr; } }
+
+  .input-box {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 11px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(2, 6, 23, 0.85);
+    color: #f8fafc;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  .stage-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 7px;
+    margin-top: 8px;
+  }
+  @media (max-width: 720px) { .stage-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .stage-card {
+    cursor: pointer;
+    text-align: left;
+    padding: 8px 9px;
+    border-radius: 11px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    color: #e2e8f0;
+    transition: all 0.14s ease;
+  }
+  .stage-card:hover { border-color: var(--cyan); }
+  .stage-card.selected {
+    border-color: var(--amber);
+    background: rgba(251, 191, 36, 0.14);
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.28);
+  }
+
+  /* HUD */
+  #hud {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 20;
+    padding: 10px 12px;
+    pointer-events: none;
+  }
+  .hud-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .hud-card {
+    border-radius: 14px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    pointer-events: auto;
+  }
+  .metric { text-align: center; min-width: 58px; }
+  .metric-lbl { font-size: 0.62rem; color: var(--muted); font-weight: 800; letter-spacing: 0.06em; }
+  .metric-val { font-size: 0.96rem; font-weight: 900; }
+
+  .atc-panel {
+    margin-top: 8px;
+    max-width: 440px;
+    border-radius: 14px;
+    padding: 8px 12px;
+    font-size: 0.78rem;
+  }
+  .atc-step {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 3px 0;
+    color: #94a3b8;
+  }
+  .atc-step.active { color: #f8fafc; font-weight: 700; }
+  .atc-step.done { color: #34d399; text-decoration: line-through; }
+
+  .hud-btn {
+    pointer-events: auto;
+    cursor: pointer;
+    border-radius: 10px;
+    padding: 6px 10px;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: rgba(15, 23, 42, 0.9);
+    color: #f8fafc;
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+
+  /* Quiz */
+  .quiz-opts {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 14px 0;
+  }
+  .quiz-opt {
+    cursor: pointer;
+    text-align: left;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    color: #f1f5f9;
+    font-weight: 700;
+    font-size: 0.92rem;
+  }
+  .quiz-opt:hover:not(:disabled) { border-color: var(--cyan); background: rgba(30, 41, 59, 0.95); }
+  .quiz-opt.correct { border-color: var(--emerald); background: rgba(16, 185, 129, 0.25); }
+  .quiz-opt.wrong { border-color: var(--rose); background: rgba(244, 63, 94, 0.25); }
+
+  /* Mobile Touch Controls */
+  #touchControls {
+    position: fixed;
+    inset: auto 0 14px 0;
+    z-index: 22;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 18px;
+    pointer-events: none;
+  }
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(2, 52px);
+    gap: 6px;
+    pointer-events: auto;
+  }
+  .tbtn {
+    border-radius: 13px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(9, 17, 36, 0.78);
+    color: #e0f2fe;
+    font-size: 1.15rem;
+    font-weight: 900;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .tbtn:active { background: rgba(56, 189, 248, 0.38); }
+  .tbtn-brake {
+    pointer-events: auto;
+    align-self: flex-end;
+    padding: 14px 18px;
+    border-radius: 14px;
+    border: 1px solid rgba(251, 191, 36, 0.5);
+    background: rgba(9, 17, 36, 0.78);
+    color: #fde68a;
+    font-weight: 900;
+    font-size: 0.85rem;
+    touch-action: none;
+  }
+  @media (min-width: 960px) {
+    #touchControls { opacity: 0.25; }
+    #touchControls:hover { opacity: 0.9; }
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    top: 86px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 40;
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.88rem;
+    background: linear-gradient(135deg, #38bdf8, #34d399);
+    color: #020617;
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.55);
+    pointer-events: none;
+  }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 14px 0;
+  }
+  @media (max-width: 560px) { .stat-grid { grid-template-columns: 1fr; } }
+  .stat-box {
+    background: rgba(15, 23, 42, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .stat-line { display: flex; justify-content: space-between; font-size: 0.88rem; margin: 5px 0; }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="toast" class="hidden">Checkpoint Reached!</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="glass hud-card">
+      <div>
+        <div id="hPilot" style="font-size:0.7rem;color:#34d399;font-weight:900;">CAPTAIN</div>
+        <div id="hStage" style="font-size:0.9rem;font-weight:900;">Stage 1: Sunny City</div>
+      </div>
+      <div class="metric"><div class="metric-lbl">SCORE</div><div id="hScore" class="metric-val">0</div></div>
+      <div class="metric"><div class="metric-lbl">LIVES</div><div id="hLives" class="metric-val">❤️❤️❤️</div></div>
+      <div class="metric"><div class="metric-lbl">STARS</div><div id="hStars" class="metric-val" style="color:#fbbf24;">⭐ 0</div></div>
+    </div>
+
+    <div class="glass hud-card">
+      <div class="metric"><div class="metric-lbl">ALT</div><div id="hAlt" class="metric-val" style="color:#38bdf8;">0m</div></div>
+      <div class="metric"><div class="metric-lbl">V-SPD</div><div id="hVspd" class="metric-val" style="color:#34d399;">0</div></div>
+      <div class="metric"><div class="metric-lbl">WIND</div><div id="hWind" class="metric-val" style="color:#fbbf24;">0</div></div>
+      <div class="metric"><div class="metric-lbl">FUEL</div><div id="hFuel" class="metric-val" style="color:#a7f3d0;">100%</div></div>
+      <button id="btnRotor" class="hud-btn" title="Toggle Rotor Hum">🚁</button>
+      <button id="btnMute" class="hud-btn" title="Mute Sound">🔊</button>
+      <button id="btnPause" class="hud-btn" title="Pause">⏸️</button>
+    </div>
+  </div>
+
+  <!-- ATC Step-by-Step Checklist -->
+  <div class="glass atc-panel">
+    <div style="font-size:0.66rem;font-weight:900;color:#fbbf24;letter-spacing:0.08em;margin-bottom:3px;">
+      ATC FLIGHT INSTRUCTIONS — FOLLOW IN ORDER
+    </div>
+    <div id="atcList"></div>
+  </div>
+</div>
+
+<!-- Touch Controls -->
+<div id="touchControls" class="hidden">
+  <div class="dpad">
+    <div></div>
+    <button class="tbtn" data-key="up">▲</button>
+    <div></div>
+    <button class="tbtn" data-key="left">◀</button>
+    <button class="tbtn" data-key="down">▼</button>
+    <button class="tbtn" data-key="right">▶</button>
+  </div>
+  <button class="tbtn-brake" data-key="brake">BRAKE / HOVER</button>
+</div>
+
+<!-- START MENU -->
+<div id="menuOverlay" class="overlay">
+  <div class="glass modal">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+      <div>
+        <div style="font-size:0.72rem;font-weight:900;color:#38bdf8;letter-spacing:0.15em;">EDUCATIONAL AVIATION SIMULATOR</div>
+        <h1 class="title">SkyPilot Academy: Edu-Chopper</h1>
+      </div>
+      <button id="btnMenuMute" class="btn btn-secondary">🔊 Sound ON</button>
+    </div>
+    <p style="margin:0 0 12px;color:#cbd5e1;font-size:0.9rem;">
+      Follow <b>Air Traffic Control (ATC)</b> instructions across <b>20 uniquely themed worlds</b>, dodge planes, swinging cranes, trucks, cars &amp; motorbikes, land gently on the green <b>H-Pad</b>, and pass each stage's <b>Edu-Quiz (+500 pts)</b>!
+    </p>
+
+    <div class="mode-row">
+      <button id="mode1P" class="mode-pill active">
+        <div style="font-weight:800;font-size:0.98rem;">👤 1 Player</div>
+        <div style="font-size:0.78rem;color:#cbd5e1;">Solo Academy Career (20 Stages)</div>
+      </button>
+      <button id="mode2P" class="mode-pill">
+        <div style="font-weight:800;font-size:0.98rem;">👥 2 Players (Turn-Based)</div>
+        <div style="font-size:0.78rem;color:#cbd5e1;">Alternate missions &amp; compare scores</div>
+      </button>
+    </div>
+
+    <div class="name-row">
+      <div>
+        <label style="font-size:0.72rem;font-weight:800;color:#34d399;">PILOT 1 NAME</label>
+        <input id="nameP1" class="input-box" type="text" value="Captain Sky" maxlength="16" />
+      </div>
+      <div id="p2NameWrap" class="hidden">
+        <label style="font-size:0.72rem;font-weight:800;color:#38bdf8;">PILOT 2 NAME</label>
+        <input id="nameP2" class="input-box" type="text" value="Ace Cloud" maxlength="16" />
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+      <span style="font-size:0.74rem;font-weight:900;color:#fbbf24;letter-spacing:0.08em;">SELECT STARTING STAGE (1–20)</span>
+      <span style="font-size:0.74rem;color:#94a3b8;">W/A/S/D or Arrows • Space = Stabilize/Brake</span>
+    </div>
+    <div id="stageGrid" class="stage-grid"></div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">
+      <button id="btnLaunch" class="btn btn-primary" style="flex:1;font-size:1rem;padding:13px;">LAUNCH STAGE <span id="launchNum">1</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- PAUSE OVERLAY -->
+<div id="pauseOverlay" class="overlay hidden">
+  <div class="glass modal modal-sm" style="text-align:center;">
+    <h2 style="margin:0 0 8px;color:#38bdf8;">FLIGHT PAUSED</h2>
+    <p style="margin:0 0 18px;color:#cbd5e1;font-size:0.9rem;">Holding steady at current altitude.</p>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button id="btnResume" class="btn btn-primary">RESUME</button>
+      <button id="btnPauseMenu" class="btn btn-secondary">MAIN MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ / STAGE CLEAR OVERLAY -->
+<div id="quizOverlay" class="overlay hidden">
+  <div class="glass modal" style="max-width:620px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <span id="qBadge" style="background:rgba(52,211,153,0.18);border:1px solid #34d399;color:#6ee7b7;padding:3px 10px;border-radius:999px;font-size:0.72rem;font-weight:800;">TOUCHDOWN SUCCESS!</span>
+      <span id="qLandingBonus" style="color:#fbbf24;font-weight:900;font-size:0.86rem;">+400 Landing</span>
+    </div>
+    <h2 id="qTitle" style="margin:4px 0 4px;font-size:1.45rem;">Stage 1 Edu-Quiz</h2>
+    <div id="qConcept" style="font-size:0.76rem;color:#38bdf8;font-weight:700;margin-bottom:12px;"></div>
+    <div id="qPrompt" style="font-size:1.05rem;font-weight:700;background:rgba(15,23,42,0.85);padding:14px;border-radius:13px;border:1px solid rgba(255,255,255,0.08);"></div>
+    <div id="qOpts" class="quiz-opts"></div>
+    <div id="qFeedback" class="hidden" style="padding:11px 14px;border-radius:12px;margin-bottom:12px;font-size:0.86rem;"></div>
+    <div style="display:flex;justify-content:flex-end;">
+      <button id="btnQuizNext" class="btn btn-primary hidden">CONTINUE →</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUMMARY / GAME OVER / WINNER OVERLAY -->
+<div id="endOverlay" class="overlay hidden">
+  <div class="glass modal" style="max-width:660px;text-align:center;">
+    <div id="endEmoji" style="font-size:2.6rem;">🏆</div>
+    <h2 id="endTitle" style="margin:4px 0 6px;font-size:1.95rem;color:#fbbf24;">ACADEMY COMPLETE!</h2>
+    <p id="endSub" style="margin:0 0 14px;color:#cbd5e1;"></p>
+    <div id="endStats" class="stat-grid"></div>
+    <div style="display:flex;gap:10px;margin-top:14px;">
+      <button id="btnReplay" class="btn btn-primary" style="flex:1;">PLAY AGAIN</button>
+      <button id="btnEndMenu" class="btn btn-secondary" style="flex:1;">MAIN MENU</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+
+  // =========================================================
+  // 1. WEB AUDIO API SFX + TOGGLEABLE GENTLE ROTOR HUM
+  // =========================================================
+  const sfx = {
+    ctx: null,
+    muted: false,
+    rotorEnabled: true,
+    rotorOsc: null,
+    rotorGain: null,
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    },
+    startRotor() {
+      if (!this.ctx || this.muted || !this.rotorEnabled || this.rotorOsc) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const lfo = this.ctx.createOscillator();
+      const lfoGain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = 54;
+      gain.gain.value = 0.028;
+      lfo.frequency.value = 11;
+      lfoGain.gain.value = 0.016;
+      lfo.connect(lfoGain);
+      lfoGain.connect(gain.gain);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      lfo.start();
+      this.rotorOsc = osc;
+      this.rotorLfo = lfo;
+      this.rotorGain = gain;
+    },
+    stopRotor() {
+      if (this.rotorOsc) {
+        try { this.rotorOsc.stop(); this.rotorLfo.stop(); } catch (e) {}
+        this.rotorOsc = null;
+        this.rotorLfo = null;
+        this.rotorGain = null;
+      }
+    },
+    tone(freq, dur, type = 'sine', vol = 0.08, slide = 0) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), now + dur);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    },
+    click() { this.tone(520, 0.05, 'sine', 0.05, 80); },
+    step() { this.tone(680, 0.1, 'triangle', 0.07); setTimeout(() => this.tone(920, 0.14, 'triangle', 0.07), 80); },
+    land() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.2, 'triangle', 0.08), i * 80)); },
+    crash() { this.tone(110, 0.35, 'sawtooth', 0.13, -65); },
+    correct() { this.tone(660, 0.12, 'triangle', 0.08); setTimeout(() => this.tone(990, 0.2, 'triangle', 0.09), 90); },
+    wrong() { this.tone(190, 0.28, 'sawtooth', 0.08, -70); }
+  };
+
+  // =========================================================
+  // 2. ALL 20 UNIQUELY THEMED STAGES + ATC + EDU-QUIZZES
+  // =========================================================
+  const STAGES = [
+    {
+      id: 1, name: 'Sunny City Avenue', theme: 'city', weather: 'none', updraft: 0, wind: 0, night: false, fuelRate: 1.25,
+      concept: 'Intro: ALTITUDE (height above ground) & gentle landing',
+      vehicles: { cars: true, bikes: true, trucks: false, cranes: false, planes: false },
+      skyTop: '#0ea5e9', skyBot: '#bae6fd', ground: '#334155', road: '#1e293b',
+      steps: [
+        { type: 'climb', text: 'Climb above 110m Altitude above city traffic.', targetAlt: 110 },
+        { type: 'zone', text: 'Fly over the Avenue Beacon (cars & motorbikes below).', xFrac: 0.50, yFrac: 0.40, label: 'AVE SIGN' },
+        { type: 'land', text: 'Land gently on the green H-Pad (V-Speed < 65).' }
+      ],
+      quiz: {
+        q: 'In aviation, what does the word "Altitude" mean?',
+        opts: ['How fast the helicopter moves forward', 'How high the aircraft is above the ground', 'How much fuel is left in the tank'],
+        ans: 1, exp: 'Correct! Altitude measures vertical height above the ground or sea level.'
+      }
+    },
+    {
+      id: 2, name: 'Suburban School Zone', theme: 'suburb', weather: 'none', updraft: 0, wind: 4, night: false, fuelRate: 1.3,
+      concept: 'Safety: CROSSWALK awareness & reduced speed',
+      vehicles: { cars: true, bikes: true, trucks: false, cranes: false, planes: false },
+      skyTop: '#38bdf8', skyBot: '#e0f2fe', ground: '#15803d', road: '#334155',
+      steps: [
+        { type: 'zone', text: 'Inspect the School Crosswalk Beacon slowly.', xFrac: 0.36, yFrac: 0.44, label: 'CROSSWALK' },
+        { type: 'zone', text: 'Check the Playground Air Zone.', xFrac: 0.64, yFrac: 0.34, label: 'SCHOOL AIR' },
+        { type: 'land', text: 'Land smoothly on the Community Safety H-Pad.' }
+      ],
+      quiz: {
+        q: 'Why must drivers slow down in a Suburban School Zone?',
+        opts: ['Children may be crossing the street near crosswalks', 'To burn more fuel', 'Because helicopters are faster'],
+        ans: 0, exp: 'Right! Slowing down gives extra reaction time to keep students safe.'
+      }
+    },
+    {
+      id: 3, name: 'Industrial Construction', theme: 'construction', weather: 'none', updraft: 0, wind: 10, night: false, fuelRate: 1.4,
+      concept: 'Safety: CRANE HAZARD & cargo clearance',
+      vehicles: { cars: false, bikes: false, trucks: true, cranes: true, planes: false },
+      skyTop: '#c2410c', skyBot: '#fde68a', ground: '#44403c', road: '#292524',
+      steps: [
+        { type: 'zone', text: 'Pass safely OVER the swinging Construction Crane.', xFrac: 0.36, yFrac: 0.25, label: 'CRANE PASS' },
+        { type: 'zone', text: 'Inspect the Heavy Cargo Truck staging zone.', xFrac: 0.66, yFrac: 0.46, label: 'CARGO SIGN' },
+        { type: 'land', text: 'Land smoothly on the Construction H-Pad.' }
+      ],
+      quiz: {
+        q: 'Why must helicopters fly well above tower cranes?',
+        opts: ['Cranes have bright lights', 'Swinging hooks and booms can strike the rotors', 'Trucks drive too slowly'],
+        ans: 1, exp: 'Spot on! Keeping vertical separation protects the main and tail rotors.'
+      }
+    },
+    {
+      id: 4, name: 'Airport Tarmac', theme: 'airport', weather: 'none', updraft: 0, wind: 12, night: false, fuelRate: 1.45,
+      concept: 'Aviation: CONTROLLED AIRSPACE & runway clearance',
+      vehicles: { cars: true, bikes: false, trucks: true, cranes: false, planes: true },
+      skyTop: '#312e81', skyBot: '#f9a8d4', ground: '#1e293b', road: '#0f172a',
+      steps: [
+        { type: 'zone', text: 'Check the Tower Radio Beacon (watch for planes!).', xFrac: 0.35, yFrac: 0.30, label: 'TOWER CHECK' },
+        { type: 'zone', text: 'Cross the Runway Corridor when clear.', xFrac: 0.66, yFrac: 0.28, label: 'RUNWAY' },
+        { type: 'land', text: 'Touch down gently on Terminal H-Pad Alpha.' }
+      ],
+      quiz: {
+        q: 'What is "Controlled Airspace" around an airport?',
+        opts: ['An area where pilots follow Air Traffic Control instructions', 'A park where kites fly anytime', 'A highway lane for motorbikes'],
+        ans: 0, exp: 'Exactly! Air Traffic Control keeps planes and helicopters safely separated.'
+      }
+    },
+    {
+      id: 5, name: 'Coastal Highway', theme: 'coastal', weather: 'none', updraft: 0, wind: 20, night: false, fuelRate: 1.5,
+      concept: 'Weather: CROSSWIND & ocean breeze compensation',
+      vehicles: { cars: true, bikes: true, trucks: true, cranes: true, planes: false },
+      skyTop: '#0284c7', skyBot: '#7dd3fc', ground: '#0369a1', road: '#334155',
+      steps: [
+        { type: 'zone', text: 'Fly over the Suspension Bridge Checkpoint.', xFrac: 0.42, yFrac: 0.34, label: 'BRIDGE' },
+        { type: 'zone', text: 'Fly clear above the Port Crane Beacon.', xFrac: 0.70, yFrac: 0.26, label: 'PORT CRANE' },
+        { type: 'land', text: 'Land steadily on the Coastal Harbor H-Pad.' }
+      ],
+      quiz: {
+        q: 'What should a pilot do when flying in a strong Crosswind?',
+        opts: ['Turn off the engine', 'Angle slightly into the wind and fly smoothly', 'Open the cockpit door'],
+        ans: 1, exp: 'Great flying! Angling into the wind prevents drifting off course.'
+      }
+    },
+    {
+      id: 6, name: 'Mountain Rescue', theme: 'mountain', weather: 'none', updraft: 0, wind: 24, night: false, fuelRate: 1.55,
+      concept: 'Physics: TERRAIN CLEARANCE & gentle descent',
+      vehicles: { cars: false, bikes: false, trucks: true, cranes: false, planes: true },
+      skyTop: '#1e3a8a', skyBot: '#e0f2fe', ground: '#475569', road: '#334155',
+      steps: [
+        { type: 'climb', text: 'Climb above 140m to clear mountain ridges.', targetAlt: 140 },
+        { type: 'zone', text: 'Hover over the Alpine Rescue Signal.', xFrac: 0.56, yFrac: 0.40, label: 'SOS BEACON' },
+        { type: 'land', text: 'Keep V-Speed < 65 and land on Summit H-Pad.' }
+      ],
+      quiz: {
+        q: 'Why is a gentle Vertical Descent Rate important when landing?',
+        opts: ['It keeps skids safe and prevents a hard crash', 'It makes the radio louder', 'It turns trucks into planes'],
+        ans: 0, exp: 'Yes! Gentle descents protect both the aircraft and its passengers.'
+      }
+    },
+    {
+      id: 7, name: 'Desert Solar Farm', theme: 'desert', weather: 'sand', updraft: 34, wind: 16, night: false, fuelRate: 1.6,
+      concept: 'Energy: HEAT THERMALS & solar power',
+      vehicles: { cars: true, bikes: false, trucks: true, cranes: false, planes: false },
+      skyTop: '#ea580c', skyBot: '#fef08a', ground: '#b45309', road: '#57534e',
+      steps: [
+        { type: 'climb', text: 'Ride the warm desert air above 130m Altitude.', targetAlt: 130 },
+        { type: 'zone', text: 'Inspect the Solar Panel Array Beacon.', xFrac: 0.52, yFrac: 0.36, label: 'SOLAR HUB' },
+        { type: 'land', text: 'Counter the heat thermal and land on Oasis H-Pad.' }
+      ],
+      quiz: {
+        q: 'What is a "Thermal" in aviation weather?',
+        opts: ['A column of warm rising air heated by the ground', 'A frozen lake on a mountain', 'A type of airplane wheel'],
+        ans: 0, exp: 'Correct! Sun-heated ground creates rising pockets of warm air called thermals.'
+      }
+    },
+    {
+      id: 8, name: 'Harbor Cargo Port', theme: 'harbor', weather: 'none', updraft: 0, wind: 20, night: false, fuelRate: 1.6,
+      concept: 'Logistics: CONTAINER TRUCKS & shipping cranes',
+      vehicles: { cars: false, bikes: false, trucks: true, cranes: true, planes: false },
+      skyTop: '#0f766e', skyBot: '#99f6e4', ground: '#1e293b', road: '#0f172a',
+      steps: [
+        { type: 'zone', text: 'Fly high past the Shipping Crane boom.', xFrac: 0.34, yFrac: 0.24, label: 'DOCK CRANE' },
+        { type: 'zone', text: 'Check the Container Truck lane beacon.', xFrac: 0.68, yFrac: 0.44, label: 'CARGO DOCK' },
+        { type: 'land', text: 'Land safely on the Harbor Master H-Pad.' }
+      ],
+      quiz: {
+        q: 'How are giant cargo containers moved from ships to roads?',
+        opts: ['Shipping cranes lift them onto container trucks', 'Motorbikes carry them on handlebars', 'Parachutes drop them on houses'],
+        ans: 0, exp: 'That’s right! Port cranes transfer intermodal containers cleanly.'
+      }
+    },
+    {
+      id: 9, name: 'Windmill Plains', theme: 'farmland', weather: 'none', updraft: 0, wind: 28, night: false, fuelRate: 1.65,
+      concept: 'Energy: WIND TURBINES & renewable power',
+      vehicles: { cars: true, bikes: true, trucks: true, cranes: false, planes: false },
+      skyTop: '#0284c7', skyBot: '#dcfce7', ground: '#4d7c0f', road: '#78716c',
+      steps: [
+        { type: 'zone', text: 'Pass clear above the Wind Turbine Beacon.', xFrac: 0.40, yFrac: 0.28, label: 'TURBINE 1' },
+        { type: 'zone', text: 'Survey the Grain Truck staging field.', xFrac: 0.66, yFrac: 0.45, label: 'FARM SIGN' },
+        { type: 'land', text: 'Touch down gently on the Green Plains H-Pad.' }
+      ],
+      quiz: {
+        q: 'What do giant wind turbines convert wind into?',
+        opts: ['Clean electrical energy', 'Heavy concrete blocks', 'Thick fog clouds'],
+        ans: 0, exp: 'Awesome! Wind turbines generate clean, renewable electricity.'
+      }
+    },
+    {
+      id: 10, name: 'Rainy City Rush', theme: 'city', weather: 'rain', updraft: 0, wind: 22, night: false, fuelRate: 1.65,
+      concept: 'Weather: RAIN VISIBILITY & wet landings',
+      vehicles: { cars: true, bikes: true, trucks: true, cranes: false, planes: false },
+      skyTop: '#1e293b', skyBot: '#475569', ground: '#0f172a', road: '#1e293b',
+      steps: [
+        { type: 'zone', text: 'Navigate through rain to the Midtown Beacon.', xFrac: 0.38, yFrac: 0.36, label: 'RAIN GATE' },
+        { type: 'zone', text: 'Inspect Rush-Hour Traffic from safe altitude.', xFrac: 0.66, yFrac: 0.42, label: 'DOWNTOWN' },
+        { type: 'land', text: 'Land extra gently on the wet Downtown H-Pad.' }
+      ],
+      quiz: {
+        q: 'Why should vehicles use extra caution during heavy rain?',
+        opts: ['Rain reduces visibility and makes surfaces slippery', 'Rain makes roads disappear', 'Gravity stops working'],
+        ans: 0, exp: 'Spot on! Extra spacing and gentle braking are essential in rain.'
+      }
+    },
+    {
+      id: 11, name: 'Snowy Alpine Peak', theme: 'mountain', weather: 'snow', updraft: 0, wind: 26, night: false, fuelRate: 1.7,
+      concept: 'Weather: SNOWFALL & de-icing awareness',
+      vehicles: { cars: false, bikes: false, trucks: true, cranes: false, planes: true },
+      skyTop: '#334155', skyBot: '#e2e8f0', ground: '#94a3b8', road: '#475569',
+      steps: [
+        { type: 'climb', text: 'Climb above 145m to clear snowy ridge gusts.', targetAlt: 145 },
+        { type: 'zone', text: 'Fly through the Snow Station Beacon.', xFrac: 0.54, yFrac: 0.34, label: 'ALPINE POST' },
+        { type: 'land', text: 'Touch down steadily on the Ice-Cleared H-Pad.' }
+      ],
+      quiz: {
+        q: 'What can heavy ice or snow buildup on aircraft surfaces cause?',
+        opts: ['Reduced lift and extra weight', 'Faster fuel refilling', 'Brighter painted wings'],
+        ans: 0, exp: 'Exactly! Ice adds weight and disrupts smooth airflow over blades.'
+      }
+    },
+    {
+      id: 12, name: 'Tropical Island', theme: 'tropical', weather: 'none', updraft: 0, wind: 18, night: false, fuelRate: 1.7,
+      concept: 'Geography: ISLAND AIRSTRIPS & seaplanes',
+      vehicles: { cars: true, bikes: true, trucks: false, cranes: false, planes: true },
+      skyTop: '#06b6d4', skyBot: '#fef3c7', ground: '#0d9488', road: '#d97706',
+      steps: [
+        { type: 'zone', text: 'Circle above the Lagoon Seaplane Corridor.', xFrac: 0.36, yFrac: 0.30, label: 'LAGOON' },
+        { type: 'zone', text: 'Pass the Palm Cove Resort Beacon.', xFrac: 0.68, yFrac: 0.38, label: 'PALM COVE' },
+        { type: 'land', text: 'Land smoothly on the Island Pier H-Pad.' }
+      ],
+      quiz: {
+        q: 'What makes a "Seaplane" special for island travel?',
+        opts: ['It can take off and land directly on water', 'It has no wings', 'It flies underground'],
+        ans: 0, exp: 'Correct! Seaplanes use floats or hulls to serve islands without runways.'
+      }
+    },
+    {
+      id: 13, name: 'Canyon Bridge', theme: 'canyon', weather: 'sand', updraft: 20, wind: 32, night: false, fuelRate: 1.75,
+      concept: 'Aerodynamics: CANYON WIND FUNNELING',
+      vehicles: { cars: true, bikes: true, trucks: true, cranes: true, planes: false },
+      skyTop: '#9a3412', skyBot: '#fdba74', ground: '#7c2d12', road: '#292524',
+      steps: [
+        { type: 'zone', text: 'Fly over the Narrow Gorge Beacon (hold Space to hover).', xFrac: 0.38, yFrac: 0.28, label: 'GORGE TOP' },
+        { type: 'zone', text: 'Clear the Canyon Crane Tower safely.', xFrac: 0.66, yFrac: 0.26, label: 'BRIDGE TOWER' },
+        { type: 'land', text: 'Touch down steadily on the Canyon Rim H-Pad.' }
+      ],
+      quiz: {
+        q: 'Why can winds feel much stronger inside a narrow canyon?',
+        opts: ['Canyon walls funnel and accelerate moving air', 'Bridges create snow', 'Trucks block the sky'],
+        ans: 0, exp: 'Great job! Narrow valleys squeeze air through a smaller space.'
+      }
+    },
+    {
+      id: 14, name: 'Night Highway Patrol', theme: 'city', weather: 'none', updraft: 0, wind: 18, night: true, fuelRate: 1.75,
+      concept: 'Navigation: NIGHT FLIGHT & searchlight visibility',
+      vehicles: { cars: true, bikes: true, trucks: true, cranes: false, planes: false },
+      skyTop: '#020617', skyBot: '#1e1b4b', ground: '#0f172a', road: '#090e1c',
+      steps: [
+        { type: 'zone', text: 'Check the Highway Patrol Beacon with your light.', xFrac: 0.36, yFrac: 0.40, label: 'PATROL 1' },
+        { type: 'zone', text: 'Track the Midnight Traffic Corridor.', xFrac: 0.66, yFrac: 0.36, label: 'PATROL 2' },
+        { type: 'land', text: 'Land using the glowing green H-Pad beacons.' }
+      ],
+      quiz: {
+        q: 'What helps helicopter pilots land safely at night?',
+        opts: ['Searchlights, lit H-Pads, and cockpit instruments', 'Turning off all lights', 'Flying at maximum speed'],
+        ans: 0, exp: 'Awesome! Night pilots rely on beacons, searchlights, and instruments.'
+      }
+    },
+    {
+      id: 15, name: 'Volcanic Outpost', theme: 'volcano', weather: 'ash', updraft: 46, wind: 28, night: true, fuelRate: 1.8,
+      concept: 'Science: VOLCANIC ASH & thermal updrafts',
+      vehicles: { cars: false, bikes: false, trucks: true, cranes: true, planes: false },
+      skyTop: '#1c0a00', skyBot: '#9a3412', ground: '#292524', road: '#1c1917',
+      steps: [
+        { type: 'climb', text: 'Climb above 150m to escape dense ash haze.', targetAlt: 150 },
+        { type: 'zone', text: 'Fly over the Research Sensor.', xFrac: 0.56, yFrac: 0.28, label: 'VOLCANO LAB' },
+        { type: 'land', text: 'Counter the hot updraft and land on Outpost H-Pad.' }
+      ],
+      quiz: {
+        q: 'Why must aircraft avoid thick volcanic ash clouds?',
+        opts: ['Fine rock ash damages engines and glass', 'Ash turns fuel into water', 'Ash makes planes fly backward'],
+        ans: 0, exp: 'Correct! Tiny sharp ash particles can melt inside jet engines.'
+      }
+    },
+    {
+      id: 16, name: 'Misty Redwood Forest', theme: 'forest', weather: 'fog', updraft: 0, wind: 16, night: false, fuelRate: 1.8,
+      concept: 'Safety: FOG LAYERS & instrument flight',
+      vehicles: { cars: true, bikes: false, trucks: true, cranes: false, planes: false },
+      skyTop: '#064e3b', skyBot: '#a7f3d0', ground: '#065f46', road: '#374151',
+      steps: [
+        { type: 'climb', text: 'Stay above 135m to clear the giant redwoods.', targetAlt: 135 },
+        { type: 'zone', text: 'Locate the Ranger Watch Beacon in the mist.', xFrac: 0.52, yFrac: 0.30, label: 'RANGER POST' },
+        { type: 'land', text: 'Descend carefully into the Clearing H-Pad.' }
+      ],
+      quiz: {
+        q: 'When flying in thick fog, what should a pilot rely on?',
+        opts: ['Cockpit instruments and ATC guidance', 'Guessing blindly', 'Honking a horn'],
+        ans: 0, exp: 'Exactly! Instrument flight keeps pilots safe when visibility is low.'
+      }
+    },
+    {
+      id: 17, name: 'Space Launch Center', theme: 'space', weather: 'none', updraft: 0, wind: 22, night: false, fuelRate: 1.85,
+      concept: 'Aerospace: LAUNCH PAD CLEARANCE',
+      vehicles: { cars: true, bikes: false, trucks: true, cranes: true, planes: true },
+      skyTop: '#0f172a', skyBot: '#38bdf8', ground: '#334155', road: '#1e293b',
+      steps: [
+        { type: 'zone', text: 'Inspect the Rocket Tower Crane safely.', xFrac: 0.36, yFrac: 0.24, label: 'LAUNCH PAD' },
+        { type: 'zone', text: 'Hold steady over the Telemetry Zone.', xFrac: 0.68, yFrac: 0.30, label: 'TELEMETRY' },
+        { type: 'land', text: 'Touch down on Mission Control H-Pad.' }
+      ],
+      quiz: {
+        q: 'Why is airspace cleared around a rocket launch before liftoff?',
+        opts: ['To keep aircraft safe from exhaust and debris', 'Because rockets are invisible', 'So cars park on the runway'],
+        ans: 0, exp: 'Right! Temporary Flight Restrictions protect everyone during launches.'
+      }
+    },
+    {
+      id: 18, name: 'Arctic Ice Station', theme: 'arctic', weather: 'aurora', updraft: 0, wind: 34, night: true, fuelRate: 1.9,
+      concept: 'Polar Flight: AURORA BOREALIS & wind control',
+      vehicles: { cars: false, bikes: false, trucks: true, cranes: false, planes: true },
+      skyTop: '#020617', skyBot: '#065f46', ground: '#cbd5e1', road: '#475569',
+      steps: [
+        { type: 'zone', text: 'Fly beneath the Aurora to the Ice Core Beacon.', xFrac: 0.38, yFrac: 0.28, label: 'ICE CORE' },
+        { type: 'zone', text: 'Watch for polar planes at the Relay Gate.', xFrac: 0.68, yFrac: 0.26, label: 'POLAR RELAY' },
+        { type: 'land', text: 'Land smoothly on the illuminated Arctic H-Pad.' }
+      ],
+      quiz: {
+        q: 'What causes the glowing green Aurora Borealis lights?',
+        opts: ['Solar particles colliding with Earth’s atmosphere', 'Giant flashlights on the ground', 'Reflected ocean fish'],
+        ans: 0, exp: 'Brilliant! Charged particles from the Sun create shimmering auroras.'
+      }
+    },
+    {
+      id: 19, name: 'Cyber Sky-Towers', theme: 'future', weather: 'none', updraft: 0, wind: 30, night: true, fuelRate: 1.95,
+      concept: 'Future Aviation: URBAN AIR CORRIDORS',
+      vehicles: { cars: true, bikes: true, trucks: true, cranes: true, planes: true },
+      skyTop: '#09090b', skyBot: '#4c1d95', ground: '#0f172a', road: '#090e1c',
+      steps: [
+        { type: 'zone', text: 'Thread through the Neon Sky-Tower Gate.', xFrac: 0.34, yFrac: 0.28, label: 'CYBER GATE' },
+        { type: 'zone', text: 'Avoid fast jets in the High-Speed Corridor.', xFrac: 0.68, yFrac: 0.24, label: 'FAST LANE' },
+        { type: 'land', text: 'Land cleanly on Sky-Tower H-Pad 19.' }
+      ],
+      quiz: {
+        q: 'How do future cities keep flying taxis from colliding?',
+        opts: ['Digital air corridors and real-time traffic control', 'Letting everyone fly anywhere', 'Turning off navigation'],
+        ans: 0, exp: 'Yes! Designated sky lanes keep crowded future skies safe.'
+      }
+    },
+    {
+      id: 20, name: 'Night Metropolis Finale', theme: 'future', weather: 'aurora', updraft: 16, wind: 36, night: true, fuelRate: 2.0,
+      concept: 'GRAND FINALE: Master Pilot Graduation',
+      vehicles: { cars: true, bikes: true, trucks: true, cranes: true, planes: true },
+      skyTop: '#020617', skyBot: '#312e81', ground: '#0f172a', road: '#090e1c',
+      steps: [
+        { type: 'climb', text: 'Final Exam! Climb above 150m in strong winds.', targetAlt: 150 },
+        { type: 'zone', text: 'Pass the Neon Zenith Gate.', xFrac: 0.36, yFrac: 0.26, label: 'ZENITH GATE' },
+        { type: 'zone', text: 'Check the Grand Academy Beacon.', xFrac: 0.68, yFrac: 0.26, label: 'ACADEMY' },
+        { type: 'land', text: 'Land gently on the Grand Finale H-Pad!' }
+      ],
+      quiz: {
+        q: 'GRAND QUIZ: What are the 3 golden rules of a safe landing?',
+        opts: [
+          'Follow ATC instructions, keep V-Speed gentle (<65), and land level on the H-Pad',
+          'Fly as fast as possible and land anywhere',
+          'Shut off the rotor at high altitude'
+        ],
+        ans: 0, exp: 'CONGRATULATIONS, CAPTAIN! You mastered all 20 stages of SkyPilot Academy!'
+      }
+    }
+  ];
+
+  // =========================================================
+  // 3. CANVAS, STATE & PLAYERS
+  // =========================================================
+  const canvas = $('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = window.innerWidth, H = window.innerHeight;
+  function resize() { W = window.innerWidth; H = window.innerHeight; canvas.width = W; canvas.height = H; }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const STATE = { MENU: 0, PLAYING: 1, PAUSED: 2, QUIZ: 3, END: 4 };
+  let gameState = STATE.MENU;
+  let isTwoPlayer = false;
+  let selectedStageIdx = 0;
+  let activePlayerIdx = 0;
+  let players = [];
+  let stage = STAGES[0];
+  let stepIdx = 0;
+  let toastTimer = 0;
+
+  let heli = {};
+  let roadVehicles = [];
+  let planes = [];
+  let cranes = [];
+  let particles = [];
+  let startPadX = 110, padX = 0, groundY = 0;
+
+  const keys = { up: false, down: false, left: false, right: false, brake: false };
+
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    toastTimer = 2.4;
+  }
+
+  function buildStageGrid() {
+    const grid = $('stageGrid');
+    grid.innerHTML = '';
+    STAGES.forEach((st, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'stage-card' + (idx === selectedStageIdx ? ' selected' : '');
+      btn.innerHTML = `<div style="font-size:0.68rem;color:#38bdf8;font-weight:900;">STAGE ${st.id}</div><div style="font-size:0.78rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${st.name}</div>`;
+      btn.onclick = () => {
+        selectedStageIdx = idx;
+        $('launchNum').textContent = st.id;
+        buildStageGrid();
+        sfx.click();
+      };
+      grid.appendChild(btn);
+    });
+  }
+
+  function setupStage(stageIdx) {
+    stage = STAGES[stageIdx];
+    stepIdx = 0;
+    groundY = H - 90;
+    startPadX = Math.max(95, W * 0.12);
+    padX = Math.min(W - 95, W * 0.87);
+
+    heli = {
+      x: startPadX, y: groundY - 22, vx: 0, vy: 0, angle: 0,
+      fuel: 100, rotor: 0, landed: true, invuln: 0
+    };
+
+    roadVehicles = [];
+    const vc = stage.vehicles;
+    let vx = 180;
+    const types = [];
+    if (vc.cars) types.push('car');
+    if (vc.bikes) types.push('bike');
+    if (vc.trucks) types.push('truck');
+    if (types.length === 0) types.push('car');
+    for (let i = 0; i < 6; i++) {
+      const t = types[i % types.length];
+      roadVehicles.push({
+        type: t, x: vx, dir: i % 2 === 0 ? 1 : -1,
+        speed: t === 'bike' ? 120 : (t === 'car' ? 88 : 56),
+        color: ['#ef4444', '#38bdf8', '#fbbf24', '#a855f7', '#34d399', '#f97316'][i % 6]
+      });
+      vx += W / 5;
+    }
+
+    planes = [];
+    if (vc.planes) {
+      planes.push({ x: W + 80, y: H * 0.19, speed: 135 + stage.id * 4, dir: -1 });
+      if (stage.id >= 10) planes.push({ x: -120, y: H * 0.28, speed: 155 + stage.id * 3, dir: 1 });
+    }
+
+    cranes = [];
+    if (vc.cranes) {
+      cranes.push({ x: W * 0.36, baseH: Math.min(210, H * 0.32), swing: 0 });
+      if (stage.id >= 13) cranes.push({ x: W * 0.66, baseH: Math.min(195, H * 0.30), swing: Math.PI });
+    }
+
+    particles = [];
+    renderATC();
+    updateHUD();
+  }
+
+  function renderATC() {
+    const list = $('atcList');
+    list.innerHTML = '';
+    stage.steps.forEach((s, i) => {
+      const div = document.createElement('div');
+      div.className = 'atc-step' + (i < stepIdx ? ' done' : (i === stepIdx ? ' active' : ''));
+      const icon = i < stepIdx ? '✅' : (i === stepIdx ? '➡️' : '⬜');
+      div.innerHTML = `<span>${icon}</span><span>${s.text}</span>`;
+      list.appendChild(div);
+    });
+  }
+
+  function updateHUD() {
+    const p = players[activePlayerIdx];
+    if (!p) return;
+    $('hPilot').textContent = isTwoPlayer ? `P${activePlayerIdx + 1}: ${p.name}` : p.name;
+    $('hStage').textContent = `S${stage.id}: ${stage.name}`;
+    $('hScore').textContent = p.score.toLocaleString();
+    $('hLives').textContent = '❤️'.repeat(Math.max(0, p.lives)) + '🖤'.repeat(Math.max(0, 3 - p.lives));
+    $('hStars').textContent = `⭐ ${p.stars}`;
+    const alt = Math.max(0, Math.round((groundY - 22 - heli.y) * 0.45));
+    const vspd = Math.round(Math.abs(heli.vy));
+    $('hAlt').textContent = `${alt}m`;
+    $('hVspd').textContent = vspd;
+    $('hVspd').style.color = vspd < 65 ? '#34d399' : '#fb7185';
+    $('hWind').textContent = stage.wind > 0 ? `${stage.wind}kt` : 'CALM';
+    $('hFuel').textContent = `${Math.max(0, Math.round(heli.fuel))}%`;
+    $('hFuel').style.color = heli.fuel < 25 ? '#fb7185' : '#a7f3d0';
+  }
+
+  function startSession() {
+    sfx.init();
+    sfx.click();
+    const p1Name = $('nameP1').value.trim() || 'Captain Sky';
+    const p2Name = $('nameP2').value.trim() || 'Ace Cloud';
+    players = [{ name: p1Name, score: 0, lives: 3, stars: 0, stageIdx: selectedStageIdx, finished: false }];
+    if (isTwoPlayer) {
+      players.push({ name: p2Name, score: 0, lives: 3, stars: 0, stageIdx: selectedStageIdx, finished: false });
+    }
+    activePlayerIdx = 0;
+    $('menuOverlay').classList.add('hidden');
+    $('endOverlay').classList.add('hidden');
+    $('hud').classList.remove('hidden');
+    $('touchControls').classList.remove('hidden');
+    setupStage(players[activePlayerIdx].stageIdx);
+    gameState = STATE.PLAYING;
+    sfx.startRotor();
+  }
+
+  function showEndSummary(title, sub) {
+    sfx.stopRotor();
+    gameState = STATE.END;
+    $('hud').classList.add('hidden');
+    $('touchControls').classList.add('hidden');
+    $('endTitle').textContent = title;
+    $('endSub').textContent = sub;
+
+    const wrap = $('endStats');
+    wrap.innerHTML = '';
+    if (isTwoPlayer) {
+      const [a, b] = players;
+      const tie = a.score === b.score;
+      const p1Win = a.score > b.score;
+      $('endTitle').textContent = tie ? "IT'S A TIE!" : (p1Win ? `${a.name.toUpperCase()} WINS!` : `${b.name.toUpperCase()} WINS!`);
+      players.forEach((pl, i) => {
+        const crown = !tie && ((i === 0 && p1Win) || (i === 1 && !p1Win)) ? ' 👑' : '';
+        const box = document.createElement('div');
+        box.className = 'stat-box';
+        box.style.borderColor = i === 0 ? 'rgba(52,211,153,0.55)' : 'rgba(56,189,248,0.55)';
+        box.innerHTML = `
+          <div style="font-weight:900;color:${i === 0 ? '#34d399' : '#38bdf8'};margin-bottom:6px;">P${i + 1}: ${pl.name}${crown}</div>
+          <div class="stat-line"><span style="color:#94a3b8;">Score</span><b>${pl.score.toLocaleString()}</b></div>
+          <div class="stat-line"><span style="color:#94a3b8;">Stars</span><b style="color:#fbbf24;">⭐ ${pl.stars}</b></div>
+          <div class="stat-line"><span style="color:#94a3b8;">Stage Reached</span><b>${pl.stageIdx + 1} / 20</b></div>`;
+        wrap.appendChild(box);
+      });
+    } else {
+      const pl = players[0];
+      const box = document.createElement('div');
+      box.className = 'stat-box';
+      box.style.gridColumn = '1 / -1';
+      box.innerHTML = `
+        <div style="font-weight:900;color:#34d399;margin-bottom:6px;">${pl.name}</div>
+        <div class="stat-line"><span style="color:#94a3b8;">Final Score</span><b>${pl.score.toLocaleString()}</b></div>
+        <div class="stat-line"><span style="color:#94a3b8;">Stars Earned</span><b style="color:#fbbf24;">⭐ ${pl.stars}</b></div>
+        <div class="stat-line"><span style="color:#94a3b8;">Stage Reached</span><b>${pl.stageIdx + 1} / 20</b></div>`;
+      wrap.appendChild(box);
+    }
+    $('endOverlay').classList.remove('hidden');
+  }
+
+  function handleCrash(reason) {
+    if (heli.invuln > 0) return;
+    sfx.crash();
+    const p = players[activePlayerIdx];
+    p.lives--;
+    for (let i = 0; i < 20; i++) {
+      particles.push({
+        x: heli.x, y: heli.y,
+        vx: (Math.random() - 0.5) * 260, vy: (Math.random() - 0.5) * 260,
+        life: 0.7, color: i % 2 === 0 ? '#fb7185' : '#fbbf24'
+      });
+    }
+    if (p.lives <= 0) {
+      p.finished = true;
+      showToast(`${p.name}: ${reason}`);
+      if (isTwoPlayer && players.some(pl => !pl.finished)) {
+        activePlayerIdx = (activePlayerIdx + 1) % players.length;
+        if (players[activePlayerIdx].finished) activePlayerIdx = 0;
+        setupStage(players[activePlayerIdx].stageIdx);
+        updateHUD();
+      } else {
+        showEndSummary('MISSION ENDED', reason);
+      }
+    } else {
+      showToast(`${reason} — Lives left: ${p.lives}`);
+      heli.x = startPadX; heli.y = groundY - 22; heli.vx = 0; heli.vy = 0; heli.landed = true;
+      heli.fuel = 100; heli.invuln = 1.6;
+      updateHUD();
+    }
+  }
+
+  function openQuiz() {
+    sfx.stopRotor();
+    sfx.land();
+    gameState = STATE.QUIZ;
+    const p = players[activePlayerIdx];
+    p.score += 400;
+    p.stars += 1;
+    $('qBadge').textContent = `${p.name} • STAGE ${stage.id} LANDED!`;
+    $('qLandingBonus').textContent = '+400 Landing + ⭐1';
+    $('qTitle').textContent = `${stage.name} Edu-Quiz`;
+    $('qConcept').textContent = stage.concept;
+    $('qPrompt').textContent = stage.quiz.q;
+    $('qFeedback').classList.add('hidden');
+    $('btnQuizNext').classList.add('hidden');
+
+    const opts = $('qOpts');
+    opts.innerHTML = '';
+    stage.quiz.opts.forEach((txt, i) => {
+      const b = document.createElement('button');
+      b.className = 'quiz-opt';
+      b.textContent = `${String.fromCharCode(65 + i)}. ${txt}`;
+      b.onclick = () => answerQuiz(i, b);
+      opts.appendChild(b);
+    });
+    $('quizOverlay').classList.remove('hidden');
+  }
+
+  function answerQuiz(idx, btn) {
+    const p = players[activePlayerIdx];
+    const all = Array.from($('qOpts').children);
+    all.forEach(b => b.disabled = true);
+    const fb = $('qFeedback');
+    fb.classList.remove('hidden');
+    if (idx === stage.quiz.ans) {
+      sfx.correct();
+      p.score += 500;
+      p.stars += 1;
+      btn.classList.add('correct');
+      fb.style.background = 'rgba(16,185,129,0.2)';
+      fb.style.border = '1px solid #34d399';
+      fb.innerHTML = `<b style="color:#34d399;">Correct! +500 Bonus Points!</b><br/>${stage.quiz.exp}`;
+    } else {
+      sfx.wrong();
+      btn.classList.add('wrong');
+      all[stage.quiz.ans].classList.add('correct');
+      fb.style.background = 'rgba(244,63,94,0.2)';
+      fb.style.border = '1px solid #fb7185';
+      fb.innerHTML = `<b style="color:#fda4af;">Good try!</b><br/>${stage.quiz.exp}`;
+    }
+    $('btnQuizNext').classList.remove('hidden');
+  }
+
+  $('btnQuizNext').onclick = () => {
+    sfx.click();
+    $('quizOverlay').classList.add('hidden');
+    const p = players[activePlayerIdx];
+    if (p.stageIdx < STAGES.length - 1) {
+      p.stageIdx++;
+    } else {
+      p.finished = true;
+    }
+
+    if (isTwoPlayer) {
+      const next = (activePlayerIdx + 1) % players.length;
+      if (!players[next].finished) activePlayerIdx = next;
+      if (players.every(pl => pl.finished)) {
+        showEndSummary('ACADEMY COMPLETE!', 'Both pilots completed their flight!');
+        return;
+      }
+    } else if (p.finished) {
+      showEndSummary('GRADUATION COMPLETE!', 'You mastered all 20 stages of SkyPilot Academy!');
+      return;
+    }
+
+    setupStage(players[activePlayerIdx].stageIdx);
+    gameState = STATE.PLAYING;
+    sfx.startRotor();
+  };
+
+  // =========================================================
+  // 4. INPUTS (Keyboard + Touch)
+  // =========================================================
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = true;
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = true;
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
+    if (e.code === 'Space') keys.brake = true;
+    if ((e.code === 'KeyP' || e.code === 'Escape') && gameState === STATE.PLAYING) {
+      gameState = STATE.PAUSED; sfx.stopRotor(); $('pauseOverlay').classList.remove('hidden');
+    } else if ((e.code === 'KeyP' || e.code === 'Escape') && gameState === STATE.PAUSED) {
+      $('pauseOverlay').classList.add('hidden'); gameState = STATE.PLAYING; sfx.startRotor();
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = false;
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = false;
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+    if (e.code === 'Space') keys.brake = false;
+  });
+
+  document.querySelectorAll('[data-key]').forEach(btn => {
+    const k = btn.dataset.key;
+    const on = (e) => { e.preventDefault(); keys[k] = true; };
+    const off = (e) => { e.preventDefault(); keys[k] = false; };
+    btn.addEventListener('pointerdown', on);
+    btn.addEventListener('pointerup', off);
+    btn.addEventListener('pointerleave', off);
+    btn.addEventListener('pointercancel', off);
+  });
+
+  $('mode1P').onclick = () => {
+    isTwoPlayer = false;
+    $('mode1P').classList.add('active'); $('mode2P').classList.remove('active');
+    $('p2NameWrap').classList.add('hidden'); sfx.click();
+  };
+  $('mode2P').onclick = () => {
+    isTwoPlayer = true;
+    $('mode2P').classList.add('active'); $('mode1P').classList.remove('active');
+    $('p2NameWrap').classList.remove('hidden'); sfx.click();
+  };
+  $('btnLaunch').onclick = startSession;
+  $('btnReplay').onclick = startSession;
+  $('btnEndMenu').onclick = () => { sfx.stopRotor(); $('endOverlay').classList.add('hidden'); $('menuOverlay').classList.remove('hidden'); gameState = STATE.MENU; };
+  $('btnPause').onclick = () => { if (gameState === STATE.PLAYING) { gameState = STATE.PAUSED; sfx.stopRotor(); $('pauseOverlay').classList.remove('hidden'); } };
+  $('btnResume').onclick = () => { $('pauseOverlay').classList.add('hidden'); gameState = STATE.PLAYING; sfx.startRotor(); };
+  $('btnPauseMenu').onclick = () => { sfx.stopRotor(); $('pauseOverlay').classList.add('hidden'); $('hud').classList.add('hidden'); $('touchControls').classList.add('hidden'); $('menuOverlay').classList.remove('hidden'); gameState = STATE.MENU; };
+  $('btnRotor').onclick = () => {
+    sfx.rotorEnabled = !sfx.rotorEnabled;
+    if (!sfx.rotorEnabled) sfx.stopRotor();
+    else if (gameState === STATE.PLAYING) sfx.startRotor();
+    $('btnRotor').style.opacity = sfx.rotorEnabled ? '1' : '0.45';
+  };
+  function toggleMute() {
+    sfx.muted = !sfx.muted;
+    if (sfx.muted) sfx.stopRotor();
+    else if (gameState === STATE.PLAYING) sfx.startRotor();
+    const icon = sfx.muted ? '🔇' : '🔊';
+    $('btnMute').textContent = icon;
+    $('btnMenuMute').textContent = sfx.muted ? '🔇 Sound OFF' : '🔊 Sound ON';
+  }
+  $('btnMute').onclick = toggleMute;
+  $('btnMenuMute').onclick = toggleMute;
+
+  // =========================================================
+  // 5. SIMULATION UPDATE
+  // =========================================================
+  function update(dt) {
+    heli.rotor += dt * 28;
+    if (heli.invuln > 0) heli.invuln -= dt;
+
+    // Physics
+    const thrust = 240;
+    const gravity = 115;
+    if (keys.up) { heli.vy -= thrust * dt; heli.landed = false; }
+    if (keys.down) heli.vy += 170 * dt;
+    if (keys.left) { heli.vx -= 195 * dt; heli.angle = Math.max(-0.24, heli.angle - dt * 1.4); }
+    else if (keys.right) { heli.vx += 195 * dt; heli.angle = Math.min(0.24, heli.angle + dt * 1.4); }
+    else { heli.angle *= 0.88; }
+
+    if (keys.brake) {
+      heli.vx *= Math.pow(0.08, dt);
+      heli.vy *= Math.pow(0.08, dt);
+    }
+
+    if (!heli.landed) {
+      heli.vy += gravity * dt;
+      if (stage.updraft > 0) heli.vy -= stage.updraft * dt;
+      if (stage.wind > 0) heli.vx += Math.sin(performance.now() * 0.0014) * stage.wind * dt * 0.65;
+      heli.fuel -= stage.fuelRate * dt;
+      if (heli.fuel <= 0) { heli.fuel = 0; handleCrash('Out of Fuel!'); return; }
+    }
+
+    heli.vx *= 0.98;
+    heli.vy *= 0.985;
+    heli.x += heli.vx * dt;
+    heli.y += heli.vy * dt;
+
+    // Bounds
+    if (heli.x < 34) { heli.x = 34; heli.vx = Math.abs(heli.vx) * 0.3; }
+    if (heli.x > W - 34) { heli.x = W - 34; heli.vx = -Math.abs(heli.vx) * 0.3; }
+    if (heli.y < 36) { heli.y = 36; heli.vy = 0; }
+
+    // ATC Step Progression
+    const curStep = stage.steps[stepIdx];
+    const alt = Math.max(0, Math.round((groundY - 22 - heli.y) * 0.45));
+    if (curStep) {
+      if (curStep.type === 'climb' && alt >= curStep.targetAlt) {
+        stepIdx++; sfx.step(); showToast('ATC Step Complete!'); renderATC();
+      } else if (curStep.type === 'zone') {
+        const zx = W * curStep.xFrac, zy = H * curStep.yFrac;
+        if (Math.hypot(heli.x - zx, heli.y - zy) < 58) {
+          stepIdx++; sfx.step(); showToast(`${curStep.label} Cleared!`); renderATC();
+        }
+      }
+    }
+
+    // Ground & Helipad Check
+    if (heli.y >= groundY - 22) {
+      const vspd = Math.abs(heli.vy);
+      const onStart = Math.abs(heli.x - startPadX) < 58;
+      const onDest = Math.abs(heli.x - padX) < 62;
+
+      if (onDest && stepIdx >= stage.steps.length - 1) {
+        if (vspd < 72 && Math.abs(heli.angle) < 0.28) {
+          heli.y = groundY - 22; heli.vy = 0; heli.vx = 0; heli.landed = true;
+          openQuiz();
+          return;
+        }
+        handleCrash('Hard Landing! Keep V-Speed < 65.');
+        return;
+      }
+
+      if (onStart) {
+        heli.y = groundY - 22; heli.vy = 0; heli.vx *= 0.8; heli.landed = true;
+      } else if (vspd > 68) {
+        handleCrash('Crashed on Road!');
+        return;
+      } else {
+        heli.y = groundY - 22; heli.vy = 0; heli.vx *= 0.85;
+      }
+    }
+
+    // Road Vehicles
+    roadVehicles.forEach(v => {
+      v.x += v.speed * v.dir * dt;
+      if (v.x > W + 80) v.x = -80;
+      if (v.x < -80) v.x = W + 80;
+    });
+
+    // Flying Planes
+    planes.forEach(pl => {
+      pl.x += pl.speed * pl.dir * dt;
+      if (pl.dir === -1 && pl.x < -120) pl.x = W + 120;
+      if (pl.dir === 1 && pl.x > W + 120) pl.x = -120;
+      if (Math.abs(heli.x - pl.x) < 48 && Math.abs(heli.y - pl.y) < 26) {
+        handleCrash('Mid-Air Collision with Plane!');
+      }
+    });
+
+    // Swinging Cranes
+    cranes.forEach(cr => {
+      cr.swing += dt * 1.4;
+      const tipX = cr.x + Math.sin(cr.swing) * 58;
+      const topY = groundY - cr.baseH;
+      const hookY = topY + 62;
+      if (Math.abs(heli.x - tipX) < 30 && heli.y > topY && heli.y < hookY + 20) {
+        handleCrash('Hit Swinging Crane Hook!');
+      }
+    });
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    updateHUD();
+  }
+
+  // =========================================================
+  // 6. PROCEDURAL 2D CANVAS RENDERING
+  // =========================================================
+  function drawBackground() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, stage.skyTop);
+    g.addColorStop(1, stage.skyBot);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    groundY = H - 90;
+
+    if (stage.weather === 'aurora') {
+      const t = performance.now() * 0.001;
+      const ag = ctx.createLinearGradient(0, 30, W, 200);
+      ag.addColorStop(0, 'rgba(52,211,153,0)');
+      ag.addColorStop(0.4, 'rgba(52,211,153,0.3)');
+      ag.addColorStop(0.7, 'rgba(56,189,248,0.25)');
+      ag.addColorStop(1, 'rgba(168,85,247,0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath();
+      ctx.moveTo(0, 110 + Math.sin(t) * 20);
+      ctx.bezierCurveTo(W * 0.3, 40, W * 0.7, 160, W, 90);
+      ctx.lineTo(W, 240); ctx.lineTo(0, 240); ctx.closePath(); ctx.fill();
+    }
+
+    // Horizon silhouettes per theme
+    if (stage.theme === 'city' || stage.theme === 'future' || stage.theme === 'suburb') {
+      const step = stage.theme === 'suburb' ? 115 : 88;
+      for (let x = 0; x < W; x += step) {
+        const h = stage.theme === 'suburb' ? (50 + (x * 17) % 45) : (100 + (x * 37) % 180);
+        ctx.fillStyle = stage.theme === 'future' ? '#0b1026' : '#334155';
+        ctx.fillRect(x, groundY - h, step - 14, h);
+        ctx.fillStyle = stage.theme === 'future' ? '#22d3ee' : '#fef08a';
+        for (let wy = groundY - h + 14; wy < groundY - 22; wy += 24) {
+          for (let wx = x + 10; wx < x + step - 24; wx += 20) {
+            if ((wx + wy) % 3 !== 0) ctx.fillRect(wx, wy, 8, 10);
+          }
+        }
+      }
+    } else if (stage.theme === 'mountain' || stage.theme === 'volcano' || stage.theme === 'arctic') {
+      for (let i = -1; i < 6; i++) {
+        const mx = i * 270;
+        ctx.fillStyle = stage.theme === 'volcano' ? '#292524' : '#64748b';
+        ctx.beginPath(); ctx.moveTo(mx, groundY); ctx.lineTo(mx + 135, groundY - 245); ctx.lineTo(mx + 270, groundY); ctx.fill();
+        ctx.fillStyle = stage.theme === 'volcano' ? '#ea580c' : '#f8fafc';
+        ctx.beginPath(); ctx.moveTo(mx + 135, groundY - 245); ctx.lineTo(mx + 95, groundY - 175); ctx.lineTo(mx + 175, groundY - 175); ctx.fill();
+      }
+    } else if (stage.theme === 'coastal' || stage.theme === 'harbor' || stage.theme === 'tropical') {
+      ctx.fillStyle = stage.theme === 'tropical' ? '#06b6d4' : '#0284c7';
+      ctx.fillRect(0, groundY - 40, W, 45);
+    } else if (stage.theme === 'forest') {
+      for (let x = 35; x < W; x += 72) {
+        ctx.fillStyle = '#064e3b';
+        ctx.fillRect(x, groundY - 105, 14, 105);
+        ctx.beginPath(); ctx.moveTo(x - 22, groundY - 55); ctx.lineTo(x + 7, groundY - 165); ctx.lineTo(x + 36, groundY - 55); ctx.fill();
+      }
+    } else if (stage.theme === 'farmland') {
+      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 4;
+      [0.25, 0.5, 0.75].forEach((f, idx) => {
+        const tx = W * f, ty = groundY - 125;
+        ctx.beginPath(); ctx.moveTo(tx, groundY); ctx.lineTo(tx, ty); ctx.stroke();
+        const a = performance.now() * 0.002 + idx;
+        for (let b = 0; b < 3; b++) {
+          const ang = a + (b * Math.PI * 2) / 3;
+          ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + Math.cos(ang) * 40, ty + Math.sin(ang) * 40); ctx.stroke();
+        }
+      });
+    }
+
+    // Ground & Road
+    ctx.fillStyle = stage.ground;
+    ctx.fillRect(0, groundY, W, H - groundY);
+    ctx.fillStyle = stage.road;
+    ctx.fillRect(0, groundY + 14, W, 56);
+    ctx.strokeStyle = stage.night ? '#38bdf8' : '#fde047';
+    ctx.setLineDash([22, 18]); ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, groundY + 42); ctx.lineTo(W, groundY + 42); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawHelipad(x, label, unlocked) {
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(x - 52, groundY - 4, 104, 18);
+    ctx.fillStyle = unlocked ? '#22c55e' : '#ef4444';
+    ctx.beginPath(); ctx.arc(x - 44, groundY - 6, 5, 0, Math.PI * 2); ctx.arc(x + 44, groundY - 6, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '900 18px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('H', x, groundY + 11);
+    ctx.font = '800 10px sans-serif';
+    ctx.fillStyle = unlocked ? '#6ee7b7' : '#fda4af';
+    ctx.fillText(label, x, groundY - 14);
+  }
+
+  function drawVehicles() {
+    const ry = groundY + 46;
+    roadVehicles.forEach(v => {
+      ctx.save();
+      ctx.translate(v.x, ry);
+      if (v.type === 'truck') {
+        ctx.fillStyle = v.color; ctx.fillRect(-32, -24, 46, 22);
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(14, -18, 18, 16);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(-18, 0, 6, 0, Math.PI * 2); ctx.arc(20, 0, 6, 0, Math.PI * 2); ctx.fill();
+      } else if (v.type === 'car') {
+        ctx.fillStyle = v.color; ctx.fillRect(-22, -14, 44, 14);
+        ctx.fillStyle = '#bae6fd'; ctx.fillRect(-12, -22, 24, 9);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(-12, 0, 5, 0, Math.PI * 2); ctx.arc(12, 0, 5, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Motorbike
+        ctx.fillStyle = v.color; ctx.fillRect(-10, -12, 20, 7);
+        ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(0, -18, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(-9, -1, 5, 0, Math.PI * 2); ctx.arc(9, -1, 5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    });
+  }
+
+  function drawPlanes() {
+    planes.forEach(pl => {
+      ctx.save();
+      ctx.translate(pl.x, pl.y);
+      ctx.scale(pl.dir, 1);
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath(); ctx.ellipse(0, 0, 36, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(14, -4); ctx.lineTo(-14, -20); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-34, -2); ctx.lineTo(-22, -18); ctx.lineTo(-18, -2); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  function drawCranes() {
+    cranes.forEach(cr => {
+      const topY = groundY - cr.baseH;
+      const tipX = cr.x + Math.sin(cr.swing) * 58;
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(cr.x, groundY); ctx.lineTo(cr.x, topY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cr.x - 40, topY); ctx.lineTo(cr.x + 80, topY); ctx.stroke();
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(tipX, topY); ctx.lineTo(tipX, topY + 60); ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(tipX - 9, topY + 56, 18, 12);
+    });
+  }
+
+  function drawCheckpoint() {
+    const s = stage.steps[stepIdx];
+    if (!s || s.type !== 'zone') return;
+    const x = W * s.xFrac, y = H * s.yFrac;
+    const r = 34 + Math.sin(performance.now() * 0.008) * 6;
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(251,191,36,0.18)'; ctx.fill();
+    ctx.fillStyle = '#fef08a'; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(s.label, x, y + 4);
+  }
+
+  function drawHelicopter() {
+    if (heli.invuln > 0 && Math.floor(heli.invuln * 10) % 2 === 0) return;
+    ctx.save();
+    ctx.translate(heli.x, heli.y);
+    ctx.rotate(heli.angle);
+
+    // Searchlight on night stages
+    if (stage.night) {
+      const beam = ctx.createLinearGradient(0, 10, 0, 180);
+      beam.addColorStop(0, 'rgba(254,240,138,0.42)');
+      beam.addColorStop(1, 'rgba(254,240,138,0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath(); ctx.moveTo(8, 12); ctx.lineTo(75, 190); ctx.lineTo(-45, 190); ctx.closePath(); ctx.fill();
+    }
+
+    // Skids
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-20, 20); ctx.lineTo(22, 20); ctx.moveTo(-12, 12); ctx.lineTo(-12, 20); ctx.moveTo(12, 12); ctx.lineTo(12, 20); ctx.stroke();
+
+    // Tail boom & fin
+    ctx.fillStyle = activePlayerIdx === 0 ? '#10b981' : '#38bdf8';
+    ctx.fillRect(-46, -4, 30, 8);
+    ctx.beginPath(); ctx.moveTo(-48, -14); ctx.lineTo(-38, -2); ctx.lineTo(-48, 4); ctx.fill();
+
+    // Fuselage
+    ctx.beginPath(); ctx.ellipse(0, 2, 26, 15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#bae6fd';
+    ctx.beginPath(); ctx.arc(10, -2, 11, -Math.PI * 0.6, Math.PI * 0.35); ctx.fill();
+
+    // Main Rotor
+    const blade = 38 + Math.sin(heli.rotor) * 14;
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(-blade, -20, blade * 2, 4);
+    ctx.fillRect(-3, -20, 6, 10);
+
+    // Tail Rotor
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(-48, -14 + Math.sin(heli.rotor * 1.4) * 5, 3, 18);
+
+    ctx.restore();
+  }
+
+  function drawWeather() {
+    const t = performance.now() * 0.001;
+    if (stage.weather === 'rain') {
+      ctx.strokeStyle = 'rgba(186,230,253,0.42)'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i < 60; i++) {
+        const rx = ((i * 97 + t * 240) % (W + 60)) - 30;
+        const ry = (i * 173 + t * 620) % H;
+        ctx.moveTo(rx, ry); ctx.lineTo(rx - 7, ry + 18);
+      }
+      ctx.stroke();
+    } else if (stage.weather === 'snow') {
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      for (let i = 0; i < 50; i++) {
+        const sx = ((i * 113 + Math.sin(t + i) * 30) % W + W) % W;
+        const sy = (i * 131 + t * 90) % H;
+        ctx.beginPath(); ctx.arc(sx, sy, 2 + (i % 2), 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (stage.weather === 'ash' || stage.weather === 'sand') {
+      ctx.fillStyle = stage.weather === 'ash' ? 'rgba(253,186,116,0.34)' : 'rgba(251,191,36,0.28)';
+      for (let i = 0; i < 40; i++) {
+        const ax = (i * 137 + t * 85) % W;
+        const ay = (i * 97 + t * 35) % H;
+        ctx.beginPath(); ctx.arc(ax, ay, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (stage.weather === 'fog') {
+      ctx.fillStyle = 'rgba(209,250,229,0.16)';
+      ctx.fillRect(0, H * 0.28, W, H * 0.42);
+    }
+  }
+
+  function render() {
+    drawBackground();
+    drawHelipad(startPadX, 'START', true);
+    drawHelipad(padX, stepIdx >= stage.steps.length - 1 ? 'LAND HERE' : 'LOCKED', stepIdx >= stage.steps.length - 1);
+    drawCranes();
+    drawVehicles();
+    drawPlanes();
+    drawCheckpoint();
+    drawHelicopter();
+    drawWeather();
+    particles.forEach(pt => {
+      ctx.globalAlpha = Math.max(0, pt.life / 0.7);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  // =========================================================
+  // 7. MAIN LOOP
+  // =========================================================
+  let lastTs = 0;
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    if (toastTimer > 0) {
+      toastTimer -= dt;
+      if (toastTimer <= 0) $('toast').classList.add('hidden');
+    }
+
+    if (gameState === STATE.PLAYING) update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  window.onload = () => {
+    buildStageGrid();
+    setupStage(0);
+    requestAnimationFrame(loop);
+  };
+})();
+</script>
+</body>
+</html>

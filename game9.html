@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synonym Showdown // Red Button 30-Word Edition</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================================
+           STUDIO THEME TOKENS & ANIMATED BACKGROUND
+           ========================================================= */
+        :root {
+            --bg-studio: #060711;
+            --neon-cyan: #00f0ff;
+            --neon-pink: #ff2e93;
+            --neon-gold: #fbbf24;
+            --neon-green: #10b981;
+            --red-top: #ff4b5c;
+            --red-mid: #dc2626;
+            --red-dark: #7f1d1d;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-studio);
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .font-display { font-family: 'Orbitron', sans-serif; }
+        .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+        /* Studio Spotlights */
+        .studio-lights {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.14) 0%, transparent 55%),
+                radial-gradient(circle at 15% 25%, rgba(255, 46, 147, 0.12) 0%, transparent 45%),
+                radial-gradient(circle at 85% 25%, rgba(251, 191, 36, 0.12) 0%, transparent 45%),
+                radial-gradient(circle at 50% 100%, rgba(139, 92, 246, 0.16) 0%, transparent 50%);
+        }
+
+        .spotlight-beam {
+            position: absolute;
+            top: -20%;
+            width: 38vw;
+            height: 130vh;
+            background: linear-gradient(to bottom, rgba(0, 240, 255, 0.08), transparent 70%);
+            transform-origin: top center;
+            filter: blur(22px);
+            animation: sweepLeft 9s ease-in-out infinite alternate;
+        }
+
+        .spotlight-beam.right {
+            right: -5%;
+            background: linear-gradient(to bottom, rgba(255, 46, 147, 0.08), transparent 70%);
+            animation: sweepRight 11s ease-in-out infinite alternate;
+        }
+
+        @keyframes sweepLeft {
+            0% { transform: rotate(-28deg); }
+            100% { transform: rotate(-4deg); }
+        }
+
+        @keyframes sweepRight {
+            0% { transform: rotate(28deg); }
+            100% { transform: rotate(4deg); }
+        }
+
+        #fx-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Glassmorphic Panel */
+        .glass {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.75);
+        }
+
+        /* =========================================================
+           3D TACTILE BIG RED BUTTON
+           ========================================================= */
+        .red-btn-housing {
+            position: relative;
+            width: 186px;
+            height: 186px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 30%, #334155, #0f172a 75%);
+            box-shadow:
+                0 14px 35px rgba(0, 0, 0, 0.85),
+                inset 0 2px 6px rgba(255, 255, 255, 0.15),
+                0 0 0 6px #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .big-red-btn {
+            position: relative;
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            outline: none;
+            background: radial-gradient(circle at 35% 28%, #ff7b89 0%, #ef4444 38%, #b91c1c 85%, #7f1d1d 100%);
+            box-shadow:
+                0 12px 0 #7f1d1d,
+                0 18px 28px rgba(220, 38, 38, 0.55),
+                inset 0 8px 14px rgba(255, 255, 255, 0.35),
+                inset 0 -8px 14px rgba(0, 0, 0, 0.25);
+            transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.12s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+
+        .big-red-btn::before {
+            content: '';
+            position: absolute;
+            top: 12px;
+            left: 24px;
+            width: 68px;
+            height: 28px;
+            border-radius: 50%;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.48), transparent);
+            transform: rotate(-18deg);
+            pointer-events: none;
+        }
+
+        .big-red-btn:hover:not(:disabled) {
+            filter: brightness(1.08);
+            box-shadow:
+                0 12px 0 #7f1d1d,
+                0 20px 38px rgba(239, 68, 68, 0.75),
+                inset 0 8px 14px rgba(255, 255, 255, 0.4),
+                inset 0 -8px 14px rgba(0, 0, 0, 0.25);
+        }
+
+        .big-red-btn:active:not(:disabled),
+        .big-red-btn.slammed {
+            transform: translateY(10px);
+            box-shadow:
+                0 2px 0 #7f1d1d,
+                0 6px 14px rgba(220, 38, 38, 0.45),
+                inset 0 4px 10px rgba(0, 0, 0, 0.35);
+        }
+
+        .big-red-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        @keyframes btnPulseRing {
+            0% { transform: scale(0.95); opacity: 0.75; }
+            100% { transform: scale(1.24); opacity: 0; }
+        }
+        .pulse-ring {
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            border: 3px solid rgba(239, 68, 68, 0.65);
+            animation: btnPulseRing 1.8s ease-out infinite;
+            pointer-events: none;
+        }
+
+        /* =========================================================
+           30-WORD ROULETTE SELECTOR CARDS
+           ========================================================= */
+        .word-tile {
+            position: relative;
+            transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+        }
+        .word-tile:not(.done):hover {
+            transform: translateY(-2px);
+            border-color: rgba(255, 255, 255, 0.45);
+        }
+        .word-tile.selector-active {
+            transform: scale(1.08);
+            border-color: #fbbf24 !important;
+            background: rgba(251, 191, 36, 0.28) !important;
+            box-shadow: 0 0 22px rgba(251, 191, 36, 0.75), inset 0 0 12px rgba(251, 191, 36, 0.3);
+            z-index: 5;
+        }
+        .word-tile.selector-winner {
+            animation: winnerFlash 0.4s ease-in-out infinite alternate;
+            border-color: #10b981 !important;
+            background: rgba(16, 185, 129, 0.3) !important;
+            box-shadow: 0 0 30px rgba(16, 185, 129, 0.85);
+            z-index: 6;
+        }
+        @keyframes winnerFlash {
+            from { transform: scale(1.05); filter: brightness(1); }
+            to { transform: scale(1.12); filter: brightness(1.3); }
+        }
+        .word-tile.done {
+            opacity: 0.36;
+            filter: grayscale(0.65);
+            cursor: default;
+        }
+
+        /* =========================================================
+           4 RANKED SYNONYM FLIP CARDS
+           ========================================================= */
+        .flip-slot {
+            perspective: 1000px;
+            height: 62px;
+        }
+        .flip-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .flip-slot.revealed .flip-inner {
+            transform: rotateX(180deg);
+        }
+        .flip-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+        }
+        .flip-front {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.95));
+            border: 1px solid rgba(148, 163, 184, 0.24);
+        }
+        .flip-back {
+            transform: rotateX(180deg);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(6, 78, 59, 0.6));
+            border: 1px solid rgba(52, 211, 153, 0.7);
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.25);
+        }
+        .flip-back.missed {
+            background: linear-gradient(135deg, rgba(71, 85, 105, 0.45), rgba(30, 41, 59, 0.85));
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            box-shadow: none;
+        }
+
+        /* Player Glow */
+        .p1-active {
+            border-color: rgba(0, 240, 255, 0.75) !important;
+            box-shadow: 0 0 24px rgba(0, 240, 255, 0.25);
+        }
+        .p2-active {
+            border-color: rgba(255, 46, 147, 0.75) !important;
+            box-shadow: 0 0 24px rgba(255, 46, 147, 0.25);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-slate-950">
+
+    <!-- Studio Background -->
+    <div class="studio-lights">
+        <div class="spotlight-beam"></div>
+        <div class="spotlight-beam right"></div>
+    </div>
+    <canvas id="fx-canvas"></canvas>
+
+    <!-- App Wrapper -->
+    <div class="relative z-10 max-w-6xl mx-auto min-h-screen flex flex-col px-4 py-4 sm:py-6">
+
+        <!-- Header -->
+        <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 via-amber-400 to-pink-500 flex items-center justify-center shadow-lg shadow-red-500/30">
+                    <span class="w-4 h-4 rounded-full bg-white shadow-inner"></span>
+                </div>
+                <div>
+                    <h1 class="font-display font-extrabold text-lg sm:text-2xl tracking-wider bg-clip-text text-transparent bg-gradient-to-r from-amber-300 via-white to-cyan-300 leading-none">
+                        SYNONYM SHOWDOWN
+                    </h1>
+                    <p class="text-[10px] sm:text-xs text-slate-400 tracking-widest uppercase mt-0.5">
+                        30 Words • Basic → Intermediate → Advanced
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="header-back-btn" type="button" class="hidden glass rounded-full px-3.5 py-1.5 text-xs font-display font-bold uppercase tracking-wider text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/20 hover:text-white transition">
+                    ← Back to Board
+                </button>
+                <div id="words-done-pill" class="hidden glass rounded-full px-3.5 py-1.5 text-xs font-mono-code text-slate-200">
+                    DONE: <span id="done-count" class="text-emerald-400 font-bold">0</span>/30
+                </div>
+                <button id="sfx-btn" type="button" class="glass rounded-full px-3.5 py-1.5 text-xs font-mono-code font-bold text-amber-300 hover:brightness-125 transition">
+                    SFX: ON
+                </button>
+            </div>
+        </header>
+
+        <!-- =====================================================
+             SCREEN 1: GAME SETUP
+             ===================================================== -->
+        <main id="setup-screen" class="flex-1 flex items-center justify-center py-4">
+            <div class="glass rounded-3xl p-6 sm:p-10 w-full max-w-xl text-center">
+                <span class="inline-block px-3 py-1 rounded-full text-[11px] font-mono-code uppercase tracking-widest bg-red-500/20 text-red-300 border border-red-400/30 mb-3">
+                    Red Button Studio Edition
+                </span>
+                <h2 class="font-display font-black text-3xl sm:text-4xl text-white mb-2">
+                    Ready to Press?
+                </h2>
+                <p class="text-slate-300 text-sm mb-7 leading-relaxed">
+                    Slam the Big Red Button to spin 30 words from <span class="text-emerald-300 font-semibold">Basic</span> to <span class="text-purple-300 font-semibold">Advanced</span>. Flip 4 ranked synonyms and solve the context sentence for a <span class="text-amber-300 font-semibold">+200 pt bonus!</span>
+                </p>
+
+                <!-- Player Mode Toggle -->
+                <div class="mb-6 text-left">
+                    <label class="block text-[11px] font-mono-code uppercase tracking-wider text-slate-400 mb-2">
+                        Choose Mode
+                    </label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button type="button" data-players="1" class="mode-btn rounded-2xl p-3.5 text-left border border-white/10 bg-slate-900/60 hover:border-white/25 transition">
+                            <div class="font-display font-bold text-sm text-white">1 Player</div>
+                            <div class="text-xs text-slate-400 mt-0.5">Solo mastery run</div>
+                        </button>
+                        <button type="button" data-players="2" class="mode-btn rounded-2xl p-3.5 text-left border-2 border-cyan-400 bg-cyan-500/15 transition">
+                            <div class="font-display font-bold text-sm text-cyan-300">2 Players</div>
+                            <div class="text-xs text-slate-200 mt-0.5">Alternating showdown</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Username Inputs -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-7 text-left">
+                    <div class="bg-slate-900/60 border border-cyan-400/30 rounded-2xl p-3">
+                        <label for="p1-input" class="block text-[10px] font-mono-code uppercase tracking-wider text-cyan-300 mb-1">Player 1 Name</label>
+                        <input id="p1-input" type="text" maxlength="14" value="Player 1"
+                            class="w-full bg-slate-950/70 border border-cyan-400/35 focus:border-cyan-300 focus:outline-none rounded-xl px-3 py-2 text-sm text-white font-semibold">
+                    </div>
+                    <div id="p2-input-wrap" class="bg-slate-900/60 border border-pink-400/30 rounded-2xl p-3">
+                        <label for="p2-input" class="block text-[10px] font-mono-code uppercase tracking-wider text-pink-300 mb-1">Player 2 Name</label>
+                        <input id="p2-input" type="text" maxlength="14" value="Player 2"
+                            class="w-full bg-slate-950/70 border border-pink-400/35 focus:border-pink-300 focus:outline-none rounded-xl px-3 py-2 text-sm text-white font-semibold">
+                    </div>
+                </div>
+
+                <button id="enter-stage-btn" type="button" class="w-full py-4 rounded-2xl font-display font-bold text-base sm:text-lg tracking-wider uppercase text-slate-950 bg-gradient-to-r from-amber-300 via-yellow-300 to-rose-400 shadow-lg shadow-amber-500/25 hover:brightness-110 transition">
+                    Enter the Studio
+                </button>
+            </div>
+        </main>
+
+        <!-- =====================================================
+             SCREEN 2: BIG RED BUTTON & 30-WORD BOARD
+             ===================================================== -->
+        <main id="selector-screen" class="hidden flex-1 flex flex-col justify-center gap-4">
+            <!-- Top Bar: Home & Legend -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <button id="selector-home-btn" type="button" class="glass rounded-full px-4 py-2 text-xs font-display font-bold uppercase tracking-wider text-amber-300 border border-amber-400/35 hover:bg-amber-500/20 hover:text-white transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V19a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1V9.5"/>
+                    </svg>
+                    <span>Home</span>
+                </button>
+                <div class="flex flex-wrap items-center gap-2 text-[10px] font-mono-code uppercase">
+                    <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">1–10 Basic</span>
+                    <span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">11–20 Intermediate</span>
+                    <span class="px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-300 border border-purple-400/30">21–30 Advanced</span>
+                </div>
+            </div>
+
+            <!-- Scoreboard -->
+            <div id="selector-scoreboard" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="glass rounded-2xl px-4 py-3 flex items-center justify-between border border-cyan-400/30">
+                    <span id="sel-p1-name" class="font-display font-bold text-sm text-cyan-300">Player 1</span>
+                    <span id="sel-p1-score" class="font-mono-code font-bold text-lg text-white">0 pts</span>
+                </div>
+                <div id="sel-p2-card" class="glass rounded-2xl px-4 py-3 flex items-center justify-between border border-pink-400/30">
+                    <span id="sel-p2-name" class="font-display font-bold text-sm text-pink-300">Player 2</span>
+                    <span id="sel-p2-score" class="font-mono-code font-bold text-lg text-white">0 pts</span>
+                </div>
+            </div>
+
+            <!-- Selector Main Area -->
+            <div class="glass rounded-3xl p-4 sm:p-6 flex flex-col lg:flex-row items-center gap-6">
+                <!-- Left/Top: Big Red Button -->
+                <div class="flex flex-col items-center justify-center shrink-0 lg:w-60 text-center">
+                    <div class="red-btn-housing mb-4">
+                        <div id="btn-pulse" class="pulse-ring"></div>
+                        <button id="big-red-btn" type="button" class="big-red-btn" aria-label="Press to spin word">
+                            <span class="font-display font-black text-xl tracking-wider text-white drop-shadow">PRESS</span>
+                            <span class="font-display font-black text-xl tracking-wider text-amber-200 drop-shadow">ME!</span>
+                        </button>
+                    </div>
+                    <p id="spin-status" class="font-display font-bold text-xs sm:text-sm uppercase tracking-wider text-amber-300 min-h-[20px]">
+                        Click or Press Spacebar
+                    </p>
+                    <p class="text-[11px] text-slate-400 mt-1">
+                        Or click any unplayed word tile
+                    </p>
+                    <button id="finish-early-btn" type="button" class="mt-4 px-4 py-1.5 rounded-full text-[11px] font-mono-code uppercase bg-white/10 text-slate-300 border border-white/15 hover:bg-white/20 transition">
+                        View Results
+                    </button>
+                </div>
+
+                <!-- Right/Bottom: 30-Word Grid -->
+                <div class="flex-1 w-full space-y-3">
+                    <div id="word-board" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2">
+                        <!-- 30 Words injected by JS -->
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- =====================================================
+             SCREEN 3: DUAL CHALLENGE ROUND
+             ===================================================== -->
+        <main id="quiz-screen" class="hidden flex-1 flex flex-col justify-center gap-4">
+            <!-- Player Turn & Score Bar -->
+            <div id="quiz-scoreboard" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div id="q-p1-card" class="glass rounded-2xl px-4 py-3 flex items-center justify-between border border-white/10 transition">
+                    <div>
+                        <span id="q-p1-name" class="font-display font-bold text-sm text-cyan-300">Player 1</span>
+                        <span id="q-p1-turn" class="hidden ml-2 text-[10px] font-mono-code uppercase px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200">Turn</span>
+                    </div>
+                    <span id="q-p1-score" class="font-mono-code font-bold text-xl text-white">0</span>
+                </div>
+                <div id="q-p2-card" class="glass rounded-2xl px-4 py-3 flex items-center justify-between border border-white/10 transition">
+                    <div>
+                        <span id="q-p2-name" class="font-display font-bold text-sm text-pink-300">Player 2</span>
+                        <span id="q-p2-turn" class="hidden ml-2 text-[10px] font-mono-code uppercase px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-200">Turn</span>
+                    </div>
+                    <span id="q-p2-score" class="font-mono-code font-bold text-xl text-white">0</span>
+                </div>
+            </div>
+
+            <!-- Round Card -->
+            <div class="glass rounded-3xl p-5 sm:p-7">
+                <!-- Badges & Timer -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="quiz-back-btn" type="button" class="px-3 py-1 rounded-full text-xs font-display font-bold uppercase tracking-wider bg-slate-800/90 text-cyan-300 border border-cyan-400/35 hover:bg-cyan-500/20 hover:text-white transition">
+                            ← Board
+                        </button>
+                        <span id="active-tier-badge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border">
+                            Basic
+                        </span>
+                        <span class="px-3 py-1 rounded-full text-xs font-mono-code bg-white/10 text-slate-200">
+                            WORD <span id="w-num" class="text-white font-bold">1</span>/30
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2 font-mono-code text-sm">
+                        <span class="text-slate-400">TIME</span>
+                        <span id="q-timer-text" class="font-bold text-amber-300 w-9 text-right">30s</span>
+                    </div>
+                </div>
+
+                <!-- Timer Bar -->
+                <div class="w-full h-2.5 bg-slate-950/80 rounded-full overflow-hidden mb-5 border border-white/10">
+                    <div id="q-timer-bar" class="h-full w-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 rounded-full transition-[width] duration-100 linear"></div>
+                </div>
+
+                <!-- Target Word Header -->
+                <div class="text-center mb-5">
+                    <p class="text-[11px] font-mono-code uppercase tracking-[0.2em] text-slate-400 mb-1">Target Word</p>
+                    <h2 id="target-word" class="font-display font-black text-3xl sm:text-5xl text-white tracking-wide">
+                        Happy
+                    </h2>
+                    <p id="target-meta" class="text-xs sm:text-sm text-slate-300 mt-1">
+                        <span class="italic text-amber-300">(adjective)</span> — Feeling or showing pleasure or contentment.
+                    </p>
+                </div>
+
+                <!-- Part A: 4 Ranked Synonym Flip Cards -->
+                <div class="mb-6">
+                    <div class="flex items-center justify-between max-w-2xl mx-auto mb-2">
+                        <span class="text-[11px] font-mono-code uppercase tracking-wider text-cyan-300 font-bold">
+                            Part A • Guess 4 Synonyms (400 → 100 pts)
+                        </span>
+                        <span id="syn-progress" class="text-[11px] font-mono-code text-slate-400">0/4 Found</span>
+                    </div>
+                    <div id="rank-board" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-2xl mx-auto mb-3">
+                        <!-- 4 Flip Cards injected by JS -->
+                    </div>
+
+                    <!-- Hint & Feedback Toast -->
+                    <div id="hint-box" class="hidden text-center text-xs font-mono-code text-amber-300 bg-amber-500/10 border border-amber-400/25 rounded-xl py-1.5 px-3 max-w-md mx-auto mb-2"></div>
+                    <div id="feedback-toast" class="min-h-[22px] text-center text-xs sm:text-sm font-mono-code font-bold uppercase tracking-wider mb-2"></div>
+
+                    <!-- Input Controls -->
+                    <div class="max-w-2xl mx-auto flex flex-col sm:flex-row gap-2.5">
+                        <input id="answer-input" type="text" autocomplete="off" placeholder="Type a synonym and press Enter..."
+                            class="flex-1 bg-slate-950/80 border-2 border-white/20 focus:border-amber-400 focus:outline-none rounded-2xl px-4 py-2.5 text-sm sm:text-base text-white placeholder-slate-500 font-semibold">
+                        <button id="submit-answer-btn" type="button" class="px-5 py-2.5 rounded-2xl font-display font-bold text-xs sm:text-sm uppercase tracking-wider bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 hover:brightness-110 transition">
+                            Submit
+                        </button>
+                    </div>
+                    <div class="max-w-2xl mx-auto flex flex-wrap items-center justify-between gap-2 mt-2.5">
+                        <div class="flex items-center gap-2">
+                            <button id="hint-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-mono-code font-bold bg-amber-500/15 text-amber-300 border border-amber-400/30 hover:bg-amber-500/25 transition">
+                                Hint (-50 pts)
+                            </button>
+                            <button id="reveal-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-mono-code font-bold bg-white/10 text-slate-200 border border-white/15 hover:bg-white/20 transition">
+                                Reveal All
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Part B: Complete the Sentence (Bonus +200 pts) -->
+                <div class="max-w-2xl mx-auto border-t border-white/10 pt-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-mono-code uppercase tracking-wider text-pink-300 font-bold">
+                            Part B • Complete the Sentence
+                        </span>
+                        <span class="px-2 py-0.5 rounded-md bg-pink-500/20 text-pink-200 border border-pink-400/30 text-[10px] font-mono-code font-bold">
+                            BONUS +200 PTS
+                        </span>
+                    </div>
+
+                    <div class="bg-slate-950/60 border border-white/10 rounded-2xl p-4 mb-3">
+                        <p id="sentence-prompt" class="text-sm sm:text-base text-slate-100 leading-relaxed font-medium text-center"></p>
+                    </div>
+
+                    <div id="sentence-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+                        <!-- A/B/C/D Buttons injected by JS -->
+                    </div>
+
+                    <div id="sentence-feedback" class="hidden rounded-xl p-3 text-xs sm:text-sm border"></div>
+                </div>
+
+                <!-- Bottom Navigation -->
+                <div class="max-w-2xl mx-auto flex justify-end mt-5">
+                    <button id="next-word-btn" type="button" class="px-6 py-3 rounded-2xl font-display font-bold text-xs sm:text-sm uppercase tracking-wider bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-lg hover:brightness-110 transition">
+                        Back to Board & Next Turn →
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- =====================================================
+             SCREEN 4: RESULTS & WINNER
+             ===================================================== -->
+        <main id="results-screen" class="hidden flex-1 flex items-center justify-center py-4">
+            <div class="glass rounded-3xl p-6 sm:p-10 w-full max-w-2xl text-center">
+                <p class="text-xs font-mono-code uppercase tracking-[0.25em] text-amber-300 mb-2">Showdown Results</p>
+                <h2 id="winner-title" class="font-display font-black text-3xl sm:text-4xl text-white mb-2">
+                    Player 1 Wins!
+                </h2>
+                <p id="winner-sub" class="text-sm text-slate-300 mb-7">
+                    Every synonym counts!
+                </p>
+
+                <div id="results-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8 text-left">
+                    <div id="res-p1-card" class="bg-slate-900/70 rounded-2xl p-5 border border-cyan-400/30">
+                        <div class="flex items-center justify-between mb-2">
+                            <span id="res-p1-name" class="font-display font-bold text-base text-cyan-300">Player 1</span>
+                            <span id="res-p1-crown" class="hidden text-[10px] font-mono-code px-2 py-0.5 rounded bg-amber-400/20 text-amber-300">WINNER</span>
+                        </div>
+                        <div class="font-mono-code font-extrabold text-3xl text-white" id="res-p1-score">0</div>
+                        <div class="text-xs text-slate-400 mt-1">Total Points</div>
+                    </div>
+                    <div id="res-p2-card" class="bg-slate-900/70 rounded-2xl p-5 border border-pink-400/30">
+                        <div class="flex items-center justify-between mb-2">
+                            <span id="res-p2-name" class="font-display font-bold text-base text-pink-300">Player 2</span>
+                            <span id="res-p2-crown" class="hidden text-[10px] font-mono-code px-2 py-0.5 rounded bg-amber-400/20 text-amber-300">WINNER</span>
+                        </div>
+                        <div class="font-mono-code font-extrabold text-3xl text-white" id="res-p2-score">0</div>
+                        <div class="text-xs text-slate-400 mt-1">Total Points</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button id="spin-another-btn" type="button" class="flex-1 py-3.5 px-6 rounded-2xl font-display font-bold uppercase tracking-wider text-slate-950 bg-gradient-to-r from-amber-300 to-rose-400 hover:brightness-110 transition">
+                        ← Back to Main
+                    </button>
+                    <button id="new-game-btn" type="button" class="py-3.5 px-6 rounded-2xl font-display font-bold uppercase tracking-wider text-white bg-white/10 border border-white/15 hover:bg-white/20 transition">
+                        New Game
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. FULL 30-WORD DATASET (Basic → Intermediate → Advanced)
+           ========================================================= */
+        const RANK_POINTS = [400, 300, 200, 100];
+
+        const WORDS = [
+            // Basic (1-10)
+            {
+                id: 1, tier: "Basic", word: "Happy", pos: "adjective",
+                def: "Feeling or showing pleasure or contentment.",
+                synonyms: ["Joyful", "Cheerful", "Glad", "Delighted"],
+                sentence: "She felt ______ when her entire family surprised her at the airport.",
+                options: ["Delighted", "Gloomy", "Anxious", "Weary"], correct: 0,
+                explain: "'Delighted' expresses a strong, warm feeling of happiness."
+            },
+            {
+                id: 2, tier: "Basic", word: "Big", pos: "adjective",
+                def: "Of considerable size, extent, or intensity.",
+                synonyms: ["Large", "Huge", "Enormous", "Giant"],
+                sentence: "An ______ crowd filled the stadium for the championship match.",
+                options: ["Tiny", "Enormous", "Fragile", "Quiet"], correct: 1,
+                explain: "'Enormous' means extremely big in size or number."
+            },
+            {
+                id: 3, tier: "Basic", word: "Fast", pos: "adjective",
+                def: "Moving or capable of moving at high speed.",
+                synonyms: ["Quick", "Rapid", "Swift", "Speedy"],
+                sentence: "The cheetah made a ______ sprint across the open grass.",
+                options: ["Sluggish", "Heavy", "Swift", "Mild"], correct: 2,
+                explain: "'Swift' describes smooth, high-speed movement."
+            },
+            {
+                id: 4, tier: "Basic", word: "Cold", pos: "adjective",
+                def: "Of or at a low or relatively low temperature.",
+                synonyms: ["Chilly", "Freezing", "Frosty", "Icy"],
+                sentence: "Bring a jacket because the evening wind is quite ______.",
+                options: ["Chilly", "Humid", "Warm", "Bright"], correct: 0,
+                explain: "'Chilly' means uncomfortably cool or cold."
+            },
+            {
+                id: 5, tier: "Basic", word: "Smart", pos: "adjective",
+                def: "Having or showing quick intelligence or cleverness.",
+                synonyms: ["Clever", "Intelligent", "Bright", "Wise"],
+                sentence: "Maya came up with a ______ solution to fix the broken lock.",
+                options: ["Careless", "Clever", "Noisy", "Lazy"], correct: 1,
+                explain: "'Clever' highlights quick, creative problem-solving."
+            },
+            {
+                id: 6, tier: "Basic", word: "Brave", pos: "adjective",
+                def: "Ready to face and endure danger or pain.",
+                synonyms: ["Courageous", "Bold", "Fearless", "Heroic"],
+                sentence: "The ______ firefighter entered the smoky building to save the dog.",
+                options: ["Timid", "Nervous", "Fearless", "Clumsy"], correct: 2,
+                explain: "'Fearless' means showing bravery without letting fear stop you."
+            },
+            {
+                id: 7, tier: "Basic", word: "Quiet", pos: "adjective",
+                def: "Making little or no noise.",
+                synonyms: ["Silent", "Calm", "Peaceful", "Hushed"],
+                sentence: "The library was completely ______ during final exam week.",
+                options: ["Loud", "Silent", "Chaotic", "Harsh"], correct: 1,
+                explain: "'Silent' means free from any sound at all."
+            },
+            {
+                id: 8, tier: "Basic", word: "Start", pos: "verb",
+                def: "Embark on or come into being.",
+                synonyms: ["Begin", "Launch", "Commence", "Initiate"],
+                sentence: "The concert will ______ promptly at 8:00 PM tonight.",
+                options: ["Pause", "Cancel", "Begin", "Forget"], correct: 2,
+                explain: "'Begin' is a direct, natural synonym for 'start'."
+            },
+            {
+                id: 9, tier: "Basic", word: "Help", pos: "verb",
+                def: "Make it easier for someone to do something.",
+                synonyms: ["Assist", "Support", "Aid", "Guide"],
+                sentence: "The nurse offered to ______ the patient down the hallway.",
+                options: ["Assist", "Ignore", "Blame", "Block"], correct: 0,
+                explain: "'Assist' means to give polite or practical help."
+            },
+            {
+                id: 10, tier: "Basic", word: "Tired", pos: "adjective",
+                def: "In need of sleep or rest.",
+                synonyms: ["Exhausted", "Sleepy", "Weary", "Fatigued"],
+                sentence: "After running a marathon in the heat, he felt completely ______.",
+                options: ["Energetic", "Exhausted", "Curious", "Proud"], correct: 1,
+                explain: "'Exhausted' means completely drained of energy."
+            },
+
+            // Intermediate (11-20)
+            {
+                id: 11, tier: "Intermediate", word: "Generous", pos: "adjective",
+                def: "Showing a readiness to give more than is expected.",
+                synonyms: ["Charitable", "Kind", "Giving", "Benevolent"],
+                sentence: "The ______ donor funded ten new scholarships for local students.",
+                options: ["Selfish", "Charitable", "Strict", "Bitter"], correct: 1,
+                explain: "'Charitable' describes freely giving money or help to others."
+            },
+            {
+                id: 12, tier: "Intermediate", word: "Fragile", pos: "adjective",
+                def: "Easily broken or damaged.",
+                synonyms: ["Delicate", "Brittle", "Frail", "Breakable"],
+                sentence: "Wrap the ______ glass vase carefully before packing the box.",
+                options: ["Sturdy", "Delicate", "Massive", "Rigid"], correct: 1,
+                explain: "'Delicate' means easily damaged and requiring gentle handling."
+            },
+            {
+                id: 13, tier: "Intermediate", word: "Eager", pos: "adjective",
+                def: "Wanting to do or have something very much.",
+                synonyms: ["Enthusiastic", "Keen", "Anxious", "Excited"],
+                sentence: "The new interns were ______ to learn how the studio operates.",
+                options: ["Reluctant", "Bored", "Keen", "Distant"], correct: 2,
+                explain: "'Keen' describes showing strong enthusiasm and readiness."
+            },
+            {
+                id: 14, tier: "Intermediate", word: "Reluctant", pos: "adjective",
+                def: "Unwilling and hesitant; disinclined.",
+                synonyms: ["Hesitant", "Unwilling", "Doubtful", "Wary"],
+                sentence: "He was ______ to sign the contract until a lawyer reviewed it.",
+                options: ["Hesitant", "Eager", "Certain", "Bold"], correct: 0,
+                explain: "'Hesitant' captures holding back out of caution or doubt."
+            },
+            {
+                id: 15, tier: "Intermediate", word: "Vivid", pos: "adjective",
+                def: "Producing powerful feelings or clear images in the mind.",
+                synonyms: ["Bright", "Vibrant", "Colorful", "Clear"],
+                sentence: "The painter used ______ blues and oranges to capture the sunset.",
+                options: ["Faded", "Dull", "Vibrant", "Pale"], correct: 2,
+                explain: "'Vibrant' conveys bright, intense, lively color or energy."
+            },
+            {
+                id: 16, tier: "Intermediate", word: "Scarce", pos: "adjective",
+                def: "Insufficient for the demand; rare.",
+                synonyms: ["Rare", "Limited", "Sparse", "Scant"],
+                sentence: "Fresh water becomes ______ during long summer droughts.",
+                options: ["Abundant", "Sparse", "Common", "Endless"], correct: 1,
+                explain: "'Sparse' describes something in short supply or thinly spread."
+            },
+            {
+                id: 17, tier: "Intermediate", word: "Persuade", pos: "verb",
+                def: "Cause someone to do or believe something through reasoning.",
+                synonyms: ["Convince", "Influence", "Sway", "Urge"],
+                sentence: "She managed to ______ the board to approve the new design.",
+                options: ["Convince", "Discourage", "Ignore", "Delay"], correct: 0,
+                explain: "'Convince' means to win someone over with solid reasons."
+            },
+            {
+                id: 18, tier: "Intermediate", word: "Reveal", pos: "verb",
+                def: "Make previously unknown or secret information known.",
+                synonyms: ["Expose", "Disclose", "Uncover", "Show"],
+                sentence: "The journalist refused to ______ the name of her anonymous source.",
+                options: ["Conceal", "Disclose", "Forget", "Invent"], correct: 1,
+                explain: "'Disclose' means to officially or openly reveal secret facts."
+            },
+            {
+                id: 19, tier: "Intermediate", word: "Thrive", pos: "verb",
+                def: "Grow or develop well or vigorously.",
+                synonyms: ["Flourish", "Prosper", "Bloom", "Succeed"],
+                sentence: "With sunlight and steady rain, the garden began to ______.",
+                options: ["Wither", "Struggle", "Flourish", "Shrink"], correct: 2,
+                explain: "'Flourish' describes growing rapidly and healthily."
+            },
+            {
+                id: 20, tier: "Intermediate", word: "Humble", pos: "adjective",
+                def: "Having a modest estimate of one's own importance.",
+                synonyms: ["Modest", "Unassuming", "Meek", "Simple"],
+                sentence: "Despite winning three trophies, the captain remained ______.",
+                options: ["Arrogant", "Modest", "Boastful", "Vain"], correct: 1,
+                explain: "'Modest' means not bragging about one's achievements."
+            },
+
+            // Advanced (21-30)
+            {
+                id: 21, tier: "Advanced", word: "Ephemeral", pos: "adjective",
+                def: "Lasting for a very short time.",
+                synonyms: ["Fleeting", "Brief", "Temporary", "Transient"],
+                sentence: "Cherry blossoms are prized for their ______ beauty each spring.",
+                options: ["Permanent", "Fleeting", "Ancient", "Rigid"], correct: 1,
+                explain: "'Fleeting' captures beauty or moments that pass quickly."
+            },
+            {
+                id: 22, tier: "Advanced", word: "Pragmatic", pos: "adjective",
+                def: "Dealing with things sensibly and realistically.",
+                synonyms: ["Practical", "Realistic", "Sensible", "Logical"],
+                sentence: "The team chose a ______ plan that fit the limited budget.",
+                options: ["Whimsical", "Impractical", "Practical", "Erratic"], correct: 2,
+                explain: "'Practical' emphasizes real-world results over ideal theory."
+            },
+            {
+                id: 23, tier: "Advanced", word: "Ubiquitous", pos: "adjective",
+                def: "Present, appearing, or found everywhere.",
+                synonyms: ["Everywhere", "Widespread", "Universal", "Pervasive"],
+                sentence: "Smartphones are now so ______ that almost everyone carries one.",
+                options: ["Pervasive", "Obsolete", "Elusive", "Isolated"], correct: 0,
+                explain: "'Pervasive' means spread widely throughout an entire group or area."
+            },
+            {
+                id: 24, tier: "Advanced", word: "Mitigate", pos: "verb",
+                def: "Make less severe, serious, or painful.",
+                synonyms: ["Reduce", "Lessen", "Ease", "Soften"],
+                sentence: "Planting trees along the coast helps ______ storm damage.",
+                options: ["Worsen", "Lessen", "Provoke", "Double"], correct: 1,
+                explain: "'Lessen' matches 'mitigate' by reducing severity or impact."
+            },
+            {
+                id: 25, tier: "Advanced", word: "Lucid", pos: "adjective",
+                def: "Expressed clearly and easy to understand.",
+                synonyms: ["Clear", "Coherent", "Plain", "Articulate"],
+                sentence: "The professor gave a ______ summary that made physics easy to grasp.",
+                options: ["Cryptic", "Confusing", "Coherent", "Vague"], correct: 2,
+                explain: "'Coherent' describes clear, logical, well-structured explanation."
+            },
+            {
+                id: 26, tier: "Advanced", word: "Tenacious", pos: "adjective",
+                def: "Tending to keep a firm hold; persistent.",
+                synonyms: ["Persistent", "Determined", "Resolute", "Steadfast"],
+                sentence: "Her ______ effort finally paid off when the project succeeded.",
+                options: ["Persistent", "Careless", "Passive", "Fickle"], correct: 0,
+                explain: "'Persistent' means refusing to give up despite obstacles."
+            },
+            {
+                id: 27, tier: "Advanced", word: "Ambiguous", pos: "adjective",
+                def: "Open to more than one interpretation; unclear.",
+                synonyms: ["Unclear", "Vague", "Obscure", "Cryptic"],
+                sentence: "The rule's wording was so ______ that players argued over it.",
+                options: ["Explicit", "Vague", "Certain", "Precise"], correct: 1,
+                explain: "'Vague' means not clearly defined or expressed."
+            },
+            {
+                id: 28, tier: "Advanced", word: "Fastidious", pos: "adjective",
+                def: "Very attentive to and concerned about accuracy and detail.",
+                synonyms: ["Meticulous", "Careful", "Thorough", "Precise"],
+                sentence: "Restoring the painting required ______ care with every brushstroke.",
+                options: ["Haphazard", "Sloppy", "Meticulous", "Casual"], correct: 2,
+                explain: "'Meticulous' means showing extreme precision for small details."
+            },
+            {
+                id: 29, tier: "Advanced", word: "Resolute", pos: "adjective",
+                def: "Admirably purposeful, determined, and unwavering.",
+                synonyms: ["Determined", "Steadfast", "Firm", "Unwavering"],
+                sentence: "Despite fierce criticism, she stayed ______ in her decision.",
+                options: ["Steadfast", "Indecisive", "Wavering", "Doubtful"], correct: 0,
+                explain: "'Steadfast' describes being firm and unwavering in purpose."
+            },
+            {
+                id: 30, tier: "Advanced", word: "Alleviate", pos: "verb",
+                def: "Make suffering, deficiency, or a problem less severe.",
+                synonyms: ["Relieve", "Ease", "Soothe", "Calm"],
+                sentence: "A warm cup of tea can help ______ a sore throat.",
+                options: ["Aggravate", "Relieve", "Trigger", "Intensify"], correct: 1,
+                explain: "'Relieve' means to ease pain, discomfort, or distress."
+            }
+        ];
+
+        /* =========================================================
+           2. WEB AUDIO API SFX ENGINE
+           ========================================================= */
+        const SFX = {
+            ctx: null,
+            enabled: true,
+            init() {
+                if (!this.ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) this.ctx = new AC();
+                }
+                if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+            },
+            tone(freq, type = "sine", dur = 0.1, vol = 0.12, slide = null) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slide) osc.frequency.exponentialRampToValueAtTime(slide, now + dur);
+                g.gain.setValueAtTime(vol, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+                osc.connect(g);
+                g.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + dur);
+            },
+            slam() { this.tone(160, "sawtooth", 0.18, 0.22, 48); },
+            tick() { this.tone(720, "triangle", 0.035, 0.08); },
+            fanfare() {
+                [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => setTimeout(() => this.tone(n, "triangle", 0.24, 0.15), i * 80));
+            },
+            correct() {
+                this.tone(587.33, "sine", 0.1, 0.14);
+                setTimeout(() => this.tone(880, "triangle", 0.2, 0.16), 70);
+            },
+            wrong() { this.tone(180, "sawtooth", 0.22, 0.12, 110); },
+            victory() {
+                [523.25, 659.25, 783.99, 987.77, 1046.5].forEach((n, i) => setTimeout(() => this.tone(n, "triangle", 0.32, 0.16), i * 100));
+            }
+        };
+
+        /* =========================================================
+           3. CONFETTI CANVAS
+           ========================================================= */
+        const fxCanvas = document.getElementById("fx-canvas");
+        const fxCtx = fxCanvas.getContext("2d");
+        let confetti = [];
+
+        function resizeCanvas() {
+            fxCanvas.width = window.innerWidth;
+            fxCanvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+
+        function burstConfetti(color = "#fbbf24") {
+            const cx = fxCanvas.width / 2;
+            const cy = fxCanvas.height * 0.4;
+            for (let i = 0; i < 65; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const s = Math.random() * 8 + 3;
+                confetti.push({
+                    x: cx, y: cy,
+                    vx: Math.cos(a) * s, vy: Math.sin(a) * s - 3,
+                    w: Math.random() * 7 + 3, h: Math.random() * 4 + 2,
+                    alpha: 1,
+                    color: i % 3 === 0 ? color : (i % 3 === 1 ? "#00f0ff" : "#ff2e93")
+                });
+            }
+        }
+
+        function animateFx() {
+            fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+            for (let i = confetti.length - 1; i >= 0; i--) {
+                const c = confetti[i];
+                c.x += c.vx; c.y += c.vy; c.vy += 0.17; c.alpha -= 0.016;
+                if (c.alpha <= 0) { confetti.splice(i, 1); continue; }
+                fxCtx.save();
+                fxCtx.globalAlpha = c.alpha;
+                fxCtx.fillStyle = c.color;
+                fxCtx.fillRect(c.x, c.y, c.w, c.h);
+                fxCtx.restore();
+            }
+            requestAnimationFrame(animateFx);
+        }
+        animateFx();
+
+        /* =========================================================
+           4. GAME STATE & HELPERS
+           ========================================================= */
+        const state = {
+            numPlayers: 2,
+            players: [
+                { name: "Player 1", score: 0 },
+                { name: "Player 2", score: 0 }
+            ],
+            activePlayer: 0,
+            completedWords: new Set(),
+            isSpinning: false,
+            currentWordIdx: 0,
+            revealed: [false, false, false, false],
+            sentenceAnswered: false,
+            timer: 30,
+            timerId: null,
+            spinTimeoutId: null
+        };
+
+        function tierColors(tier) {
+            if (tier === "Basic") return { border: "border-emerald-400/35", bg: "bg-emerald-500/10", badge: "bg-emerald-500/20 text-emerald-300 border-emerald-400/40" };
+            if (tier === "Intermediate") return { border: "border-amber-400/35", bg: "bg-amber-500/10", badge: "bg-amber-500/20 text-amber-300 border-amber-400/40" };
+            return { border: "border-purple-400/35", bg: "bg-purple-500/10", badge: "bg-purple-500/20 text-purple-300 border-purple-400/40" };
+        }
+
+        function showScreen(id) {
+            ["setup-screen", "selector-screen", "quiz-screen", "results-screen"].forEach(s => {
+                document.getElementById(s).classList.toggle("hidden", s !== id);
+            });
+            document.getElementById("words-done-pill").classList.toggle("hidden", id === "setup-screen");
+            document.getElementById("header-back-btn").classList.toggle("hidden", id === "setup-screen" || id === "selector-screen");
+        }
+
+        function goBackToBoard() {
+            clearInterval(state.timerId);
+            clearTimeout(state.spinTimeoutId);
+            state.isSpinning = false;
+            const btn = document.getElementById("big-red-btn");
+            if (btn) { btn.disabled = false; btn.classList.remove("slammed"); }
+            document.getElementById("btn-pulse").classList.remove("hidden");
+            document.getElementById("spin-status").textContent = "Click or Press Spacebar";
+            renderWordBoard();
+            syncScoreboards();
+            showScreen("selector-screen");
+        }
+
+        function goHome() {
+            clearInterval(state.timerId);
+            clearTimeout(state.spinTimeoutId);
+            state.isSpinning = false;
+            showScreen("setup-screen");
+        }
+
+        function renderWordBoard(highlightIdx = -1, winnerIdx = -1) {
+            const board = document.getElementById("word-board");
+            document.getElementById("done-count").textContent = state.completedWords.size;
+            board.innerHTML = WORDS.map((w, i) => {
+                const isDone = state.completedWords.has(w.id);
+                const isSel = i === highlightIdx;
+                const isWin = i === winnerIdx;
+                const tc = tierColors(w.tier);
+                return `
+                    <button type="button" data-idx="${i}" ${isDone ? 'disabled' : ''}
+                        class="word-tile text-left rounded-xl p-2 border ${tc.border} ${tc.bg} flex flex-col justify-between min-h-[58px] ${isDone ? 'done' : 'cursor-pointer'} ${isSel ? 'selector-active' : ''} ${isWin ? 'selector-winner' : ''}">
+                        <div class="flex items-center justify-between w-full">
+                            <span class="text-[9px] font-mono-code text-slate-400">#${w.id}</span>
+                            ${isDone ? '<span class="text-[8px] font-mono-code uppercase px-1 rounded bg-emerald-500/25 text-emerald-300">DONE</span>' : ''}
+                        </div>
+                        <div class="font-display font-bold text-[11px] sm:text-xs text-white truncate w-full">${w.word}</div>
+                    </button>
+                `;
+            }).join("");
+
+            board.querySelectorAll("button.word-tile:not(:disabled)").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    if (state.isSpinning) return;
+                    state.currentWordIdx = Number(btn.dataset.idx);
+                    SFX.slam();
+                    startWordRound();
+                });
+            });
+        }
+
+        function syncScoreboards() {
+            const p1 = state.players[0];
+            const p2 = state.players[1];
+            const is2P = state.numPlayers === 2;
+
+            document.getElementById("sel-p1-name").textContent = p1.name;
+            document.getElementById("sel-p1-score").textContent = `${p1.score} pts`;
+            document.getElementById("sel-p2-name").textContent = p2.name;
+            document.getElementById("sel-p2-score").textContent = `${p2.score} pts`;
+            document.getElementById("sel-p2-card").classList.toggle("hidden", !is2P);
+
+            document.getElementById("q-p1-name").textContent = p1.name;
+            document.getElementById("q-p1-score").textContent = p1.score;
+            document.getElementById("q-p2-name").textContent = p2.name;
+            document.getElementById("q-p2-score").textContent = p2.score;
+            document.getElementById("q-p2-card").classList.toggle("hidden", !is2P);
+
+            const p1Active = state.activePlayer === 0;
+            document.getElementById("q-p1-card").classList.toggle("p1-active", p1Active);
+            document.getElementById("q-p1-turn").classList.toggle("hidden", !p1Active || !is2P);
+            document.getElementById("q-p2-card").classList.toggle("p2-active", !p1Active && is2P);
+            document.getElementById("q-p2-turn").classList.toggle("hidden", p1Active || !is2P);
+        }
+
+        /* =========================================================
+           5. BIG RED BUTTON ROULETTE SPIN
+           ========================================================= */
+        function spinRoulette() {
+            if (state.isSpinning) return;
+            const available = WORDS.map((w, i) => state.completedWords.has(w.id) ? -1 : i).filter(i => i >= 0);
+            if (available.length === 0) {
+                showResults();
+                return;
+            }
+
+            state.isSpinning = true;
+            const btn = document.getElementById("big-red-btn");
+            btn.disabled = true;
+            btn.classList.add("slammed");
+            document.getElementById("btn-pulse").classList.add("hidden");
+            SFX.slam();
+            setTimeout(() => btn.classList.remove("slammed"), 220);
+
+            const winnerIdx = available[Math.floor(Math.random() * available.length)];
+            let current = Math.floor(Math.random() * WORDS.length);
+            let steps = 0;
+            const totalSteps = 22 + ((winnerIdx - current + WORDS.length) % WORDS.length);
+            let delay = 45;
+
+            document.getElementById("spin-status").textContent = "SPINNING...";
+
+            function stepSpin() {
+                current = (current + 1) % WORDS.length;
+                renderWordBoard(current, -1);
+                SFX.tick();
+                steps++;
+
+                if (steps >= totalSteps && current === winnerIdx) {
+                    renderWordBoard(-1, winnerIdx);
+                    SFX.fanfare();
+                    burstConfetti(WORDS[winnerIdx].tier === "Basic" ? "#10b981" : WORDS[winnerIdx].tier === "Intermediate" ? "#fbbf24" : "#a855f7");
+                    document.getElementById("spin-status").textContent = `WORD: ${WORDS[winnerIdx].word.toUpperCase()}!`;
+                    state.currentWordIdx = winnerIdx;
+                    state.spinTimeoutId = setTimeout(() => {
+                        state.isSpinning = false;
+                        btn.disabled = false;
+                        document.getElementById("btn-pulse").classList.remove("hidden");
+                        startWordRound();
+                    }, 1150);
+                    return;
+                }
+
+                if (steps > totalSteps - 8) delay += 36;
+                else if (steps > totalSteps - 14) delay += 15;
+                state.spinTimeoutId = setTimeout(stepSpin, delay);
+            }
+            stepSpin();
+        }
+
+        /* =========================================================
+           6. DUAL CHALLENGE ROUND
+           ========================================================= */
+        function startWordRound() {
+            clearInterval(state.timerId);
+            const w = WORDS[state.currentWordIdx];
+            state.revealed = [false, false, false, false];
+            state.sentenceAnswered = false;
+
+            const tc = tierColors(w.tier);
+            const tierBadge = document.getElementById("active-tier-badge");
+            tierBadge.textContent = w.tier;
+            tierBadge.className = `px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border ${tc.badge}`;
+
+            document.getElementById("w-num").textContent = w.id;
+            document.getElementById("target-word").textContent = w.word;
+            document.getElementById("target-meta").innerHTML = `<span class="italic text-amber-300">(${w.pos})</span> — ${w.def}`;
+            document.getElementById("hint-box").classList.add("hidden");
+            document.getElementById("feedback-toast").textContent = "";
+            document.getElementById("answer-input").value = "";
+            document.getElementById("answer-input").focus();
+
+            renderRankBoard(w.synonyms, false);
+            renderSentenceChallenge(w);
+            syncScoreboards();
+            showScreen("quiz-screen");
+
+            state.timer = 30;
+            updateTimerUI();
+            state.timerId = setInterval(() => {
+                state.timer--;
+                updateTimerUI();
+                if (state.timer <= 0) {
+                    clearInterval(state.timerId);
+                    revealAllSynonyms("TIME'S UP! Remaining synonyms revealed.");
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const pct = Math.max(0, (state.timer / 30) * 100);
+            document.getElementById("q-timer-text").textContent = `${state.timer}s`;
+            document.getElementById("q-timer-bar").style.width = `${pct}%`;
+        }
+
+        function renderRankBoard(synonyms, missedReveal = false) {
+            const foundCount = state.revealed.filter(Boolean).length;
+            document.getElementById("syn-progress").textContent = `${foundCount}/4 Found`;
+
+            const board = document.getElementById("rank-board");
+            board.innerHTML = synonyms.map((syn, i) => {
+                const isRev = state.revealed[i];
+                const isMissed = missedReveal && !isRev;
+                return `
+                    <div class="flip-slot ${isRev || isMissed ? 'revealed' : ''}">
+                        <div class="flip-inner">
+                            <div class="flip-face flip-front">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-7 h-7 rounded-lg bg-slate-800 border border-white/15 flex items-center justify-center font-display font-bold text-xs text-amber-300">#${i + 1}</span>
+                                    <span class="font-mono-code text-xs tracking-widest text-slate-400">? ? ? ?</span>
+                                </div>
+                                <span class="font-mono-code font-bold text-xs text-slate-400">${RANK_POINTS[i]} pts</span>
+                            </div>
+                            <div class="flip-face flip-back ${isMissed ? 'missed' : ''}">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-7 h-7 rounded-lg ${isMissed ? 'bg-slate-700 text-slate-300' : 'bg-emerald-500 text-slate-950'} flex items-center justify-center font-display font-bold text-xs">#${i + 1}</span>
+                                    <span class="font-display font-bold text-sm text-white uppercase tracking-wide">${syn}</span>
+                                </div>
+                                <span class="font-mono-code font-extrabold text-xs ${isMissed ? 'text-slate-300' : 'text-emerald-300'}">${RANK_POINTS[i]} pts</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function renderSentenceChallenge(w) {
+            const promptEl = document.getElementById("sentence-prompt");
+            const blankHtml = `<span id="sentence-blank" class="inline-block border-b-2 border-amber-400 text-amber-300 font-bold px-2 mx-1">______</span>`;
+            promptEl.innerHTML = w.sentence.replace("______", blankHtml);
+
+            const fb = document.getElementById("sentence-feedback");
+            fb.classList.add("hidden");
+
+            const labels = ["A", "B", "C", "D"];
+            const optBox = document.getElementById("sentence-options");
+            optBox.innerHTML = w.options.map((opt, idx) => `
+                <button type="button" data-opt="${idx}"
+                    class="sent-opt-btn flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900/80 border border-white/15 hover:border-pink-400/70 hover:bg-pink-500/10 text-left transition">
+                    <span class="w-7 h-7 rounded-lg bg-white/10 font-mono-code font-bold text-xs text-pink-300 flex items-center justify-center shrink-0">${labels[idx]}</span>
+                    <span class="font-display font-bold text-sm text-white">${opt}</span>
+                </button>
+            `).join("");
+
+            optBox.querySelectorAll(".sent-opt-btn").forEach(btn => {
+                btn.addEventListener("click", () => handleSentencePick(Number(btn.dataset.opt), btn));
+            });
+        }
+
+        function handleSentencePick(idx, clickedBtn) {
+            if (state.sentenceAnswered) return;
+            state.sentenceAnswered = true;
+
+            const w = WORDS[state.currentWordIdx];
+            const isCorrect = idx === w.correct;
+            const allBtns = document.querySelectorAll(".sent-opt-btn");
+
+            allBtns.forEach((b, i) => {
+                b.disabled = true;
+                if (i === w.correct) {
+                    b.className = "sent-opt-btn flex items-center gap-3 px-4 py-3 rounded-xl bg-emerald-500/20 border-2 border-emerald-400 text-left";
+                } else if (i === idx && !isCorrect) {
+                    b.className = "sent-opt-btn flex items-center gap-3 px-4 py-3 rounded-xl bg-rose-500/20 border-2 border-rose-400 text-left";
+                } else {
+                    b.className = "sent-opt-btn flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900/40 border border-white/5 opacity-50 text-left";
+                }
+            });
+
+            const blank = document.getElementById("sentence-blank");
+            if (blank) {
+                blank.textContent = w.options[w.correct];
+                blank.className = "inline-block border-b-2 border-emerald-400 text-emerald-300 font-bold px-2 mx-1";
+            }
+
+            const fb = document.getElementById("sentence-feedback");
+            fb.classList.remove("hidden");
+            if (isCorrect) {
+                state.players[state.activePlayer].score += 200;
+                syncScoreboards();
+                SFX.correct();
+                fb.className = "rounded-xl p-3 text-xs sm:text-sm border bg-emerald-500/15 border-emerald-400/40 text-emerald-100";
+                fb.innerHTML = `<strong class="text-emerald-300">+200 PTS!</strong> ${w.explain}`;
+            } else {
+                SFX.wrong();
+                fb.className = "rounded-xl p-3 text-xs sm:text-sm border bg-rose-500/15 border-rose-400/40 text-rose-100";
+                fb.innerHTML = `<strong class="text-rose-300">Not quite (${w.options[w.correct]}).</strong> ${w.explain}`;
+            }
+        }
+
+        function normalize(str) {
+            return str.toLowerCase().replace(/[^a-z0-9\s]/g, "").trim();
+        }
+
+        function submitSynonym() {
+            const input = document.getElementById("answer-input");
+            const guess = input.value.trim();
+            if (!guess) return;
+
+            const w = WORDS[state.currentWordIdx];
+            const gNorm = normalize(guess);
+            const toast = document.getElementById("feedback-toast");
+
+            let matchedIdx = -1;
+            for (let i = 0; i < w.synonyms.length; i++) {
+                const sNorm = normalize(w.synonyms[i]);
+                if (!state.revealed[i] && (gNorm === sNorm || (gNorm.length >= 3 && sNorm.startsWith(gNorm)))) {
+                    matchedIdx = i;
+                    break;
+                }
+            }
+
+            if (matchedIdx !== -1) {
+                state.revealed[matchedIdx] = true;
+                const pts = RANK_POINTS[matchedIdx];
+                state.players[state.activePlayer].score += pts;
+                SFX.correct();
+                toast.className = "min-h-[22px] text-center text-xs sm:text-sm font-mono-code font-bold uppercase tracking-wider mb-2 text-emerald-400";
+                toast.textContent = `RANK #${matchedIdx + 1}! +${pts} PTS — ${w.synonyms[matchedIdx].toUpperCase()}`;
+                input.value = "";
+                syncScoreboards();
+                renderRankBoard(w.synonyms, false);
+
+                if (state.revealed.every(Boolean)) {
+                    burstConfetti("#10b981");
+                    toast.textContent = "ALL 4 SYNONYMS FOUND! Don't forget Part B below!";
+                }
+            } else {
+                SFX.wrong();
+                toast.className = "min-h-[22px] text-center text-xs sm:text-sm font-mono-code font-bold uppercase tracking-wider mb-2 text-rose-400";
+                toast.textContent = `"${guess.toUpperCase()}" isn't on the remaining flip board!`;
+                input.value = "";
+            }
+            input.focus();
+        }
+
+        function giveHint() {
+            const w = WORDS[state.currentWordIdx];
+            const hiddenIdx = state.revealed.findIndex(r => !r);
+            if (hiddenIdx === -1) return;
+
+            const p = state.players[state.activePlayer];
+            p.score = Math.max(0, p.score - 50);
+            syncScoreboards();
+
+            const target = w.synonyms[hiddenIdx];
+            const box = document.getElementById("hint-box");
+            box.textContent = `Hint for #${hiddenIdx + 1}: Starts with "${target.slice(0, 2).toUpperCase()}..." (${target.length} letters)`;
+            box.classList.remove("hidden");
+        }
+
+        function revealAllSynonyms(msg = "All 4 synonyms revealed!") {
+            clearInterval(state.timerId);
+            const w = WORDS[state.currentWordIdx];
+            renderRankBoard(w.synonyms, true);
+            const toast = document.getElementById("feedback-toast");
+            toast.className = "min-h-[22px] text-center text-xs sm:text-sm font-mono-code font-bold uppercase tracking-wider mb-2 text-amber-300";
+            toast.textContent = msg;
+        }
+
+        function finishWordTurn() {
+            clearInterval(state.timerId);
+            const w = WORDS[state.currentWordIdx];
+            state.completedWords.add(w.id);
+
+            if (state.numPlayers === 2) {
+                state.activePlayer = state.activePlayer === 0 ? 1 : 0;
+            }
+
+            if (state.completedWords.size >= WORDS.length) {
+                showResults();
+            } else {
+                goBackToBoard();
+            }
+        }
+
+        function showResults() {
+            clearInterval(state.timerId);
+            showScreen("results-screen");
+            SFX.victory();
+            burstConfetti("#fbbf24");
+
+            const p1 = state.players[0];
+            const p2 = state.players[1];
+            const is2P = state.numPlayers === 2;
+
+            document.getElementById("res-p1-name").textContent = p1.name;
+            document.getElementById("res-p1-score").textContent = p1.score;
+            document.getElementById("res-p2-name").textContent = p2.name;
+            document.getElementById("res-p2-score").textContent = p2.score;
+            document.getElementById("res-p2-card").classList.toggle("hidden", !is2P);
+
+            document.getElementById("res-p1-crown").classList.add("hidden");
+            document.getElementById("res-p2-crown").classList.add("hidden");
+
+            const title = document.getElementById("winner-title");
+            const sub = document.getElementById("winner-sub");
+
+            if (!is2P) {
+                title.textContent = `${p1.name}: ${p1.score} PTS!`;
+                sub.textContent = `Completed ${state.completedWords.size}/30 words!`;
+                document.getElementById("res-p1-crown").classList.remove("hidden");
+            } else if (p1.score > p2.score) {
+                title.textContent = `${p1.name} Wins!`;
+                sub.textContent = `Leading ${p1.score} to ${p2.score} (${state.completedWords.size}/30 words played)`;
+                document.getElementById("res-p1-crown").classList.remove("hidden");
+            } else if (p2.score > p1.score) {
+                title.textContent = `${p2.name} Wins!`;
+                sub.textContent = `Leading ${p2.score} to ${p1.score} (${state.completedWords.size}/30 words played)`;
+                document.getElementById("res-p2-crown").classList.remove("hidden");
+            } else {
+                title.textContent = "It's a Tie!";
+                sub.textContent = `Both players are locked at ${p1.score} points!`;
+            }
+        }
+
+        /* =========================================================
+           7. EVENT LISTENERS
+           ========================================================= */
+        document.querySelectorAll(".mode-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                state.numPlayers = Number(btn.dataset.players);
+                document.querySelectorAll(".mode-btn").forEach(b => {
+                    b.classList.remove("border-2", "border-cyan-400", "bg-cyan-500/15");
+                    b.classList.add("border", "border-white/10", "bg-slate-900/60");
+                });
+                btn.classList.remove("border", "border-white/10", "bg-slate-900/60");
+                btn.classList.add("border-2", "border-cyan-400", "bg-cyan-500/15");
+                document.getElementById("p2-input-wrap").classList.toggle("hidden", state.numPlayers === 1);
+            });
+        });
+
+        document.getElementById("enter-stage-btn").addEventListener("click", () => {
+            SFX.init();
+            state.players = [
+                { name: document.getElementById("p1-input").value.trim() || "Player 1", score: 0 },
+                { name: document.getElementById("p2-input").value.trim() || "Player 2", score: 0 }
+            ];
+            state.activePlayer = 0;
+            state.completedWords.clear();
+            renderWordBoard();
+            syncScoreboards();
+            showScreen("selector-screen");
+        });
+
+        document.getElementById("big-red-btn").addEventListener("click", spinRoulette);
+        document.getElementById("submit-answer-btn").addEventListener("click", submitSynonym);
+        document.getElementById("answer-input").addEventListener("keydown", e => {
+            if (e.key === "Enter") { e.preventDefault(); submitSynonym(); }
+        });
+        document.getElementById("hint-btn").addEventListener("click", giveHint);
+        document.getElementById("reveal-btn").addEventListener("click", () => revealAllSynonyms());
+        document.getElementById("next-word-btn").addEventListener("click", finishWordTurn);
+        document.getElementById("finish-early-btn").addEventListener("click", showResults);
+
+        document.getElementById("header-back-btn").addEventListener("click", goBackToBoard);
+        document.getElementById("quiz-back-btn").addEventListener("click", goBackToBoard);
+        document.getElementById("spin-another-btn").addEventListener("click", goBackToBoard);
+        document.getElementById("selector-home-btn").addEventListener("click", goHome);
+        document.getElementById("new-game-btn").addEventListener("click", goHome);
+
+        document.getElementById("sfx-btn").addEventListener("click", e => {
+            SFX.enabled = !SFX.enabled;
+            e.target.textContent = SFX.enabled ? "SFX: ON" : "SFX: OFF";
+            e.target.className = `glass rounded-full px-3.5 py-1.5 text-xs font-mono-code font-bold transition ${SFX.enabled ? 'text-amber-300' : 'text-slate-400'}`;
+        });
+
+        // Spacebar shortcut on selector screen to slam the Big Red Button
+        window.addEventListener("keydown", e => {
+            if (e.code === "Space" && !document.getElementById("selector-screen").classList.contains("hidden")) {
+                e.preventDefault();
+                spinRoulette();
+            }
+        });
+    </script>
+</body>
+</html>

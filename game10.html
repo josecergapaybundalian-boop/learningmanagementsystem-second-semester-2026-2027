@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wonders of the World — Puzzle Adventure</title>
+<style>
+:root{--navy:#14213d;--gold:#fca311;--cream:#fffaf0;--teal:#2a9d8f;--ink:#20283a}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:linear-gradient(180deg,rgba(7,26,48,.72),rgba(12,48,66,.88)),url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2000&q=85") center/cover fixed;color:var(--ink);min-height:100vh}
+header{color:white;text-align:center;padding:36px 16px 26px}header:before{content:"";display:block;width:88px;height:88px;margin:0 auto 12px;border-radius:50%;background:url("https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?auto=format&fit=crop&w=400&q=85") center/cover;box-shadow:0 8px 30px #0008;border:3px solid #ffffffaa}header h1{margin:0;font-size:clamp(1.8rem,4vw,3rem)}header p{margin:8px auto;max-width:700px;color:#e9eef7}
+main{max-width:1120px;margin:auto;padding:0 16px 40px}.panel{background:rgba(255,253,247,.97);border:1px solid #ffffff9c;border-radius:22px;padding:22px;margin:16px 0;box-shadow:0 18px 42px #061a2b55;backdrop-filter:blur(8px)}
+.hidden{display:none!important}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+input,button{font:inherit;border-radius:12px;padding:12px 15px}input{border:1px solid #cbd2dc;min-width:180px}
+button{border:0;background:var(--gold);color:#172033;font-weight:750;cursor:pointer}button:hover{filter:brightness(.95);transform:translateY(-1px)}button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.secondary{background:#e7edf4}.green{background:var(--teal);color:white}.small{padding:8px 12px;font-size:.9rem}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.stat{background:#edf1f6;border-radius:12px;padding:10px 14px;font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.wonder{border:1px solid #dce4eb;border-radius:17px;overflow:hidden;background:white;box-shadow:0 6px 18px #17283d12;transition:.2s}.wonder:hover{transform:translateY(-3px)}.wonder img{width:100%;height:145px;object-fit:cover;background:#dce3eb}.wonder div{padding:12px}.wonder h3{margin:0 0 5px;font-size:1.05rem}.wonder p{margin:0;color:#5b6574;font-size:.9rem}
+.game-layout{display:grid;grid-template-columns:minmax(260px,420px) 1fr;gap:22px;align-items:start}
+#puzzle{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:420px;aspect-ratio:1;background:#18243b;padding:4px;border-radius:12px;overflow:hidden}
+.tile{border:0;border-radius:4px;padding:0;aspect-ratio:1;background-repeat:no-repeat;background-size:300% 300%;background-repeat:no-repeat;cursor:pointer;position:relative}
+.tile.selected{outline:4px solid var(--gold);z-index:1}.tile.correct{box-shadow:inset 0 0 0 3px #2a9d8f}
+#wonderPhoto{width:100%;max-width:420px;border-radius:12px;display:block;margin-top:10px;max-height:170px;object-fit:cover}
+.progress{height:12px;background:#e5e9ef;border-radius:20px;overflow:hidden}.progress span{display:block;height:100%;background:var(--teal);width:0}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}.answers button{text-align:left;background:#edf1f6}
+.feedback{padding:12px;border-radius:12px;background:#eaf5f2;margin-top:12px}.cluebox{background:#fff4d8;border:1px solid #f0d48c;border-radius:12px;padding:12px;margin:12px 0;color:#634b13}.playerbar{display:flex;gap:10px;flex-wrap:wrap}.playerchip{padding:9px 13px;border-radius:12px;background:#eaf0f5;font-weight:750}.playerchip.active{background:#173d57;color:white;outline:3px solid #f6c65b}.modechoices{display:flex;gap:10px;flex-wrap:wrap}.modechoices label{background:#edf2f6;padding:12px 15px;border-radius:12px;font-weight:700;cursor:pointer}
+footer{text-align:center;color:#dce5f2;padding:18px}
+@media(max-width:760px){.game-layout{grid-template-columns:1fr}.answers{grid-template-columns:1fr}#puzzle{max-width:100%}}
+</style>
+</head>
+<body>
+<header><h1>🌍 Wonders of the World</h1><p>Travel across the world, solve 12 picture puzzles, discover amazing facts, and test what you learned!</p></header>
+<main>
+<section class="panel" id="welcome">
+<h2>Welcome, Explorer!</h2>
+<p>Choose solo play or a two-player challenge. In two-player mode, players take turns exploring one wonder at a time.</p>
+<div class="modechoices"><label><input type="radio" name="mode" value="solo" checked> 1 Player</label><label><input type="radio" name="mode" value="duo"> 2 Players</label></div><div class="row" style="margin-top:12px"><input id="playerName" maxlength="24" placeholder="Player 1 name" aria-label="Player 1 name"><input id="playerTwoName" maxlength="24" class="hidden" placeholder="Player 2 name" aria-label="Player 2 name"><button id="startBtn">Start adventure</button></div>
+<p><small>How to play: choose a wonder, then click two puzzle pieces to swap them. Arrange all 9 pieces to complete the picture.</small></p>
+</section>
+<section class="panel hidden" id="dashboard">
+<div class="row"><div><h2 id="hello">Hello, Explorer!</h2><p>Complete each puzzle, read its trivia, then answer a short quiz.</p></div><button class="secondary small" id="changePlayer">Change player</button></div>
+<div id="playerScores" class="playerbar"></div><div class="stats"><span class="stat">⭐ Score: <b id="score">0</b></span><span class="stat">🧩 Completed: <b id="completed">0</b>/12</span><span class="stat">🏅 Quiz correct: <b id="quizScore">0</b>/12</span></div>
+<div class="progress"><span id="overallProgress"></span></div>
+</section>
+<section class="panel hidden" id="selection">
+<h2>Choose a wonder to explore</h2><p>Every puzzle has its own image. Some ancient wonders no longer exist, so their puzzles show a historical reconstruction, a museum model, or a photograph of the archaeological site.</p><div class="cards" id="wonderCards"></div>
+</section>
+<section class="panel hidden" id="game">
+<div class="row"><div><h2 id="wonderTitle">Puzzle</h2><p id="wonderSub"></p></div><button class="secondary small" id="backBtn">← All wonders</button></div>
+<div class="game-layout">
+<div><div id="puzzle" aria-label="Nine-piece picture puzzle"></div><img id="wonderPhoto" alt="Wonder reference photo" loading="eager"></div>
+<div>
+<h3>🧩 Picture puzzle</h3><p>Click one tile, then another tile to swap their positions. Put every piece in the correct place.</p>
+<div class="stats"><span class="stat">Moves: <b id="moves">0</b></span><span class="stat">Puzzle points: <b id="puzzlePoints">0</b></span></div>
+<div class="row" style="margin-top:10px"><button class="secondary small" id="shuffleBtn">Shuffle again</button><button class="small" id="clueBtn">💡 Reveal a clue (−10 points)</button></div><div id="clueBox" class="cluebox hidden" aria-live="polite"></div>
+<div id="trivia" class="hidden">
+<hr><h3>📚 Wonder fact</h3><p id="triviaText"></p>
+<button id="toQuizBtn" class="green">Take the mini quiz</button>
+</div>
+<div id="quizArea" class="hidden">
+<hr><h3>✏️ Quick knowledge check</h3><p id="quizQuestion"></p><div class="answers" id="quizAnswers"></div><div id="quizFeedback" class="feedback hidden"></div>
+<button id="nextWonderBtn" class="green hidden">Continue to next wonder</button>
+</div>
+</div></div>
+</section>
+<section class="panel hidden" id="finish">
+<h2>🎉 World Explorer Champion!</h2><p id="finalMessage"></p><div class="stats"><span class="stat">Final score: <b id="finalScore"></b></span><span class="stat">Puzzles: 12/12</span><span class="stat">Quiz answers: <b id="finalQuiz"></b>/12</span></div>
+<p>You explored 12 remarkable places and learned something about each one. Keep being curious!</p><button id="restartBtn">Play again</button>
+</section>
+</main>
+<footer>🌐 Wonders of the World Puzzle Adventure · Learn, explore, and have fun!</footer>
+<script>
+const wonders=[
+{name:"Great Wall of China",region:"China",era:"Ancient defensive structure",fact:"The Great Wall is a network of walls and fortifications built and rebuilt over many centuries to help protect Chinese states and empires. It stretches across varied landscapes, including mountains and deserts.",clue:"Look for a long stone structure winding over mountain ridges.",q:"What was one major purpose of the Great Wall?",opts:["To help defend territories","To carry ships across China","To store royal treasures","To mark the Equator"],a:0,img:"https://commons.wikimedia.org/wiki/Special:FilePath/The%20Great%20Wall%20of%20China%20at%20Jinshanling-edit.jpg"},
+{name:"Petra",region:"Jordan",era:"Ancient Nabataean city",fact:"Petra was an important trading city of the Nabataeans. Its famous buildings were carved into rose-colored rock, and the city used clever water-management systems in a dry environment.",clue:"Find the rose-red rock façade with columns carved into a cliff.",q:"What makes Petra's famous Treasury building especially distinctive?",opts:["It was carved into rock","It floats on a lake","It is made entirely of glass","It is underground"],a:0,img:"https://commons.wikimedia.org/wiki/Special:FilePath/Petra%2C%20Al-Khazneh.jpg"},
+{name:"Christ the Redeemer",region:"Rio de Janeiro, Brazil",era:"Opened in 1931",fact:"Christ the Redeemer stands atop Mount Corcovado overlooking Rio de Janeiro. The statue is made of reinforced concrete and covered with a mosaic of small triangular stone tiles.",clue:"Look for a giant figure with outstretched arms above a coastal city.",q:"In which country is Christ the Redeemer located?",opts:["Brazil","Mexico","Portugal","Argentina"],a:0,img:"https://commons.wikimedia.org/wiki/Special:FilePath/Aerial%20view%20of%20the%20Statue%20of%20Christ%20the%20Redeemer.jpg"},
+{name:"Machu Picchu",region:"Peru",era:"15th-century Inca site",fact:"Machu Picchu is an Inca site high in the Andes Mountains. Its stone buildings and terraces were carefully fitted to the steep mountain landscape.",clue:"Find stone terraces high in the Andes Mountains.",q:"Which civilization built Machu Picchu?",opts:["Inca","Roman","Mayan","Ancient Egyptian"],a:0,img:"https://commons.wikimedia.org/wiki/Special:FilePath/MachuPicchuPeru.jpg"},
+{name:"Chichén Itzá",region:"Yucatán, Mexico",era:"Maya city",fact:"Chichén Itzá was a major Maya city. The stepped pyramid known as El Castillo is associated with the calendar and astronomical knowledge of the Maya.",clue:"Look for a stepped pyramid with staircases on its sides.",q:"Which ancient civilization is closely associated with Chichén Itzá?",opts:["Maya","Inca","Greek","Persian"],a:0,img:"https://commons.wikimedia.org/wiki/Special:FilePath/Chichen%20Itza-El%20Castillo.jpg"},
+{name:"Colosseum",region:"Rome, Italy",era:"Opened in the 1st century CE",fact:"The Colosseum is a huge amphitheatre in Rome. In ancient times it hosted public spectacles, including gladiatorial contests, animal hunts, and staged events.",clue:"Find the huge oval amphitheatre with many arches in Rome.",q:"What type of building is the Colosseum?",opts:["Amphitheatre","Royal palace","Lighthouse","Aqueduct"],a:0,img:"https://commons.wikimedia.org/wiki/Special:FilePath/The%20Colosseum.jpg"},
+{name:"Taj Mahal",region:"Agra, India",era:"Built in the 17th century",fact:"The Taj Mahal was commissioned by Mughal emperor Shah Jahan as a mausoleum in memory of his wife Mumtaz Mahal. It is famous for its white marble architecture.",clue:"Look for a white marble monument with a large central dome.",q:"What was the Taj Mahal originally built as?",opts:["A mausoleum","A sports stadium","A fortress","A university"],a:0,img:"https://commons.wikimedia.org/wiki/Special:FilePath/The%20Taj%20Mahal%20of%20India.jpg"},
+{name:"Great Pyramid of Giza",region:"Giza, Egypt",era:"Old Kingdom of ancient Egypt",fact:"The Great Pyramid of Giza was built as a tomb for Pharaoh Khufu. It is the only surviving wonder from the traditional list of Seven Wonders of the Ancient World.",clue:"Find the ancient triangular stone tombs on the Giza plateau.",q:"For whom was the Great Pyramid built?",opts:["Pharaoh Khufu","Julius Caesar","Alexander the Great","Ramses III"],a:0,img:"https://commons.wikimedia.org/wiki/Special:FilePath/Great%20Pyramid%20of%20Giza.jpg"},
+{name:"Lighthouse of Alexandria",region:"Alexandria, Egypt",era:"Ancient Hellenistic period",fact:"The Lighthouse of Alexandria, also called the Pharos, guided sailors toward the busy Egyptian harbor. It was one of the tallest structures of the ancient world before earthquakes damaged it.",clue:"Look for a tall beacon that once guided ships into Alexandria's harbor.",q:"What was the lighthouse's main function?",opts:["Guiding ships into the harbor","Hosting Olympic games","Keeping royal animals","Measuring rainfall"],a:0,img:"https://commons.wikimedia.org/wiki/Special:FilePath/Leuchtturm%20von%20Alexandria.png"},
+{name:"Temple of Artemis",region:"Ephesus, present-day Türkiye",era:"Ancient Greek temple",fact:"The Temple of Artemis at Ephesus was a magnificent sanctuary dedicated to the goddess Artemis. It was rebuilt more than once and was renowned for its great size and decoration.",clue:"Find the remains of a grand Greek sanctuary dedicated to a goddess.",q:"To which goddess was the Temple of Artemis dedicated?",opts:["Artemis","Athena","Hera","Aphrodite"],a:0,img:"https://commons.wikimedia.org/wiki/Special:FilePath/Ephesus%20Temple%20of%20Artemis.jpg"},
+{name:"Statue of Zeus at Olympia",region:"Olympia, Greece",era:"Ancient Greek sculpture",fact:"The Statue of Zeus at Olympia was a monumental seated sculpture made by the Greek sculptor Phidias. It stood in a temple at Olympia and was made with precious materials.",clue:"Look for a monumental seated figure of the Greek god Zeus.",q:"Where did the Statue of Zeus stand?",opts:["Olympia, Greece","Rome, Italy","Alexandria, Egypt","Petra, Jordan"],a:0,img:"https://commons.wikimedia.org/wiki/Special:FilePath/Model%20of%20the%20Statue%20of%20Zeus%2C%20Olympia.jpg"},
+{name:"Hanging Gardens of Babylon",region:"Ancient Mesopotamia (traditional location)",era:"Ancient wonder; location debated",fact:"The Hanging Gardens were described by ancient writers as a remarkable series of elevated gardens. Their exact location and even their historical existence remain debated by researchers.",clue:"Imagine elevated gardens described in ancient accounts.",q:"What is unusual about the historical evidence for the Hanging Gardens?",opts:["Their location and existence are debated","They are still fully standing","They were built in modern times","They were carved from one stone"],a:0,img:"https://commons.wikimedia.org/wiki/Special:FilePath/Ruins%20of%20Babylon%2C%20Mesopotamia%2C%20Iraq.jpg"}
+];
+const $=id=>document.getElementById(id);
+let player="",players=[],scores=[0,0],activePlayer=0,mode="solo",score=0,completed=new Set(),quizCorrect=0,current=-1,moves=0,tiles=[],selected=null,answered=false,clueUsed=false;
+document.querySelectorAll('input[name="mode"]').forEach(r=>r.addEventListener("change",()=>{$("playerTwoName").classList.toggle("hidden",r.value!=="duo"||!r.checked);}));
+function renderPlayerScores(){$("playerScores").innerHTML=players.map((n,i)=>`<span class="playerchip ${i===activePlayer?"active":""}">${n}: ⭐ ${scores[i]}</span>`).join("");$("score").textContent=mode==="duo"?scores.reduce((a,b)=>a+b,0):scores[0];}
+function show(id,on=true){$(id).classList.toggle("hidden",!on)}
+function sound(freq=660,duration=.18){try{let c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=freq;o.type="sine";g.gain.setValueAtTime(.12,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+duration);o.start();o.stop(c.currentTime+duration)}catch(e){}}
+function confetti(){for(let i=0;i<100;i++){let d=document.createElement("i");d.style.cssText=`position:fixed;z-index:99;left:${Math.random()*100}vw;top:-15px;width:8px;height:13px;background:hsl(${Math.random()*360},90%,60%);transform:rotate(${Math.random()*360}deg);pointer-events:none;`;document.body.append(d);let x=(Math.random()-.5)*250,y=innerHeight+50,anim=d.animate([{transform:"translate(0,0) rotate(0)",opacity:1},{transform:`translate(${x}px,${y}px) rotate(700deg)`,opacity:0}],{duration:1300+Math.random()*1000});anim.onfinish=()=>d.remove()}}
+function update(){ $("score").textContent=mode==="duo"?scores.reduce((a,b)=>a+b,0):scores[0];$("completed").textContent=completed.size;$("quizScore").textContent=quizCorrect;$("overallProgress").style.width=(completed.size/12*100)+"%"}
+$("startBtn").onclick=()=>{mode=document.querySelector('input[name="mode"]:checked').value;players=[$("playerName").value.trim()||"Explorer"];if(mode==="duo")players.push($("playerTwoName").value.trim()||"Explorer 2");scores=[0,0];activePlayer=0;player=players[0];score=0;completed.clear();quizCorrect=0;$("hello").textContent=mode==="duo"?"Two-player challenge: "+players.join(" vs "):"Hello, "+player+"!";renderPlayerScores();update();show("welcome",false);show("dashboard");show("selection");renderCards()};
+$("changePlayer").onclick=()=>{show("dashboard",false);show("selection",false);show("game",false);show("welcome")};
+function renderCards(){$("wonderCards").innerHTML="";wonders.forEach((w,i)=>{let c=document.createElement("article");c.className="wonder";c.innerHTML=`<img loading="lazy" src="${w.img}" alt="${w.name}" onerror="this.onerror=null;this.style.opacity='0.35';this.alt=this.alt+' (photo temporarily unavailable)'"><div><h3>${i+1}. ${w.name} ${completed.has(i)?"✓":""}</h3><p>${w.region}</p><p>${completed.has(i)?"Completed":"Puzzle + trivia + quiz"}</p><button class="small" style="margin-top:10px" ${completed.has(i)?"disabled":""}>${completed.has(i)?"Completed":"Explore wonder"}</button></div>`;c.querySelector("button").onclick=()=>startWonder(i);$("wonderCards").append(c)})}
+function startWonder(i){current=i;moves=0;selected=null;answered=false;clueUsed=false;$("clueBox").classList.add("hidden");$("clueBtn").disabled=false;let w=wonders[i];$("wonderTitle").textContent=w.name;$("wonderSub").textContent=w.region+" · "+w.era+" · Playing: "+players[activePlayer];$("moves").textContent="0";$("puzzlePoints").textContent="0";$("wonderPhoto").src=w.img;show("game");show("trivia",false);show("quizArea",false);show("nextWonderBtn",false);shuffle();window.scrollTo({top:$("game").offsetTop-10,behavior:"smooth"})}
+function shuffle(){tiles=[0,1,2,3,4,5,6,7,8];for(let i=tiles.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[tiles[i],tiles[j]]=[tiles[j],tiles[i]]}if(tiles.every((v,i)=>v===i))[tiles[0],tiles[1]]=[tiles[1],tiles[0]];renderPuzzle()}
+function renderPuzzle(){let p=$("puzzle");p.innerHTML="";tiles.forEach((tile,pos)=>{let b=document.createElement("button");b.className="tile"+(selected===pos?" selected":"")+(tile===pos?" correct":"");let r=Math.floor(tile/3),c=tile%3;b.style.backgroundImage=`url("${wonders[current].img}")`;b.style.backgroundPosition=`${c*50}% ${r*50}%`;b.setAttribute("aria-label","Puzzle piece "+(pos+1));b.onclick=()=>pick(pos);p.append(b)})}
+function pick(pos){if($("trivia").classList.contains("hidden")===false)return;if(selected===null){selected=pos;renderPuzzle();return}if(selected===pos){selected=null;renderPuzzle();return}[tiles[selected],tiles[pos]]=[tiles[pos],tiles[selected]];selected=null;moves++;$("moves").textContent=moves;renderPuzzle();if(tiles.every((v,i)=>v===i))completePuzzle()}
+function completePuzzle(){sound(880,.3);setTimeout(()=>sound(1100,.35),180);confetti();let pts=Math.max(50,100-moves*2);scores[activePlayer]+=pts;if(mode==="solo")score=scores[0];$("puzzlePoints").textContent=pts;renderPlayerScores();completed.add(current);update();$("triviaText").textContent=wonders[current].fact;show("trivia");$("trivia").scrollIntoView({behavior:"smooth",block:"nearest"})}
+$("clueBtn").onclick=()=>{if(clueUsed)return;clueUsed=true;scores[activePlayer]=Math.max(0,scores[activePlayer]-10);$("clueBox").textContent="💡 Clue: "+wonders[current].clue+" (−10 points)";$("clueBox").classList.remove("hidden");$("clueBtn").disabled=true;renderPlayerScores();update();};
+$("shuffleBtn").onclick=()=>{if(!completed.has(current)){shuffle();moves=0;$("moves").textContent=0}};
+$("toQuizBtn").onclick=()=>{show("quizArea");show("trivia",false);let w=wonders[current];$("quizQuestion").textContent=w.q;$("quizAnswers").innerHTML="";w.opts.forEach((o,i)=>{let b=document.createElement("button");b.textContent=String.fromCharCode(65+i)+". "+o;b.onclick=()=>answer(i);$("quizAnswers").append(b)});$("quizFeedback").classList.add("hidden");$("nextWonderBtn").classList.add("hidden")};
+function answer(i){if(answered)return;answered=true;let w=wonders[current],ok=i===w.a;if(ok){quizCorrect++;scores[activePlayer]+=20;sound(740,.2)}else sound(220,.35);renderPlayerScores();update();$("quizFeedback").textContent=(ok?"Correct! +20 points. ":"Not quite. The correct answer is: "+w.opts[w.a]+". ")+w.fact;$("quizFeedback").classList.remove("hidden");[...$("quizAnswers").children].forEach((b,j)=>{b.disabled=true;if(j===w.a)b.style.background="#bde8d9"});show("nextWonderBtn");if(completed.size===12){$("nextWonderBtn").textContent="See final results"}}
+$("nextWonderBtn").onclick=()=>{show("game",false);if(completed.size===12){finish();return}if(mode==="duo")activePlayer=(activePlayer+1)%2;renderPlayerScores();renderCards();show("selection");$("selection").scrollIntoView({behavior:"smooth"})};
+$("backBtn").onclick=()=>{show("game",false);show("selection");renderCards()};
+function finish(){show("selection",false);show("dashboard",false);show("finish");$("finalMessage").textContent="Well done, "+player+"! You completed the full Wonders of the World adventure.";$("finalScore").textContent=mode==="duo"?players.map((n,i)=>n+": "+scores[i]).join(" | "):scores[0];$("finalQuiz").textContent=quizCorrect;confetti();sound(660,.2);setTimeout(()=>sound(880,.25),180);$("finish").scrollIntoView({behavior:"smooth"})}
+$("restartBtn").onclick=()=>{score=0;scores=[0,0];activePlayer=0;quizCorrect=0;completed.clear();renderPlayerScores();update();show("finish",false);show("dashboard");show("selection");renderCards()};
+</script>
+</body></html>

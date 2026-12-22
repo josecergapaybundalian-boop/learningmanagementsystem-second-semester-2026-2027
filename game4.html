@@ -1,0 +1,1959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>LexiRun: Odyssey of Words</title>
+<style>
+  :root {
+    --cyan: #22d3ee;
+    --magenta: #e879f9;
+    --gold: #fbbf24;
+    --emerald: #34d399;
+    --rose: #fb7185;
+    --bg: #030712;
+    --panel: rgba(9, 15, 34, 0.86);
+    --border: rgba(34, 211, 238, 0.28);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  }
+
+  canvas#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #020617;
+  }
+
+  /* Utility */
+  .hidden { display: none !important; }
+
+  .glass {
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    box-shadow: 0 0 28px rgba(34, 211, 238, 0.14), inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+
+  .btn {
+    border: none;
+    cursor: pointer;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    border-radius: 14px;
+    padding: 12px 20px;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    color: #020617;
+  }
+  .btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+  .btn:active { transform: translateY(1px) scale(0.98); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #22d3ee, #34d399);
+    box-shadow: 0 6px 22px rgba(34, 211, 238, 0.35);
+  }
+  .btn-secondary {
+    background: rgba(30, 41, 59, 0.92);
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+  }
+  .btn-magenta {
+    background: linear-gradient(135deg, #e879f9, #38bdf8);
+    box-shadow: 0 6px 22px rgba(232, 121, 249, 0.32);
+  }
+
+  .neon-title {
+    font-size: clamp(2rem, 5.2vw, 3.8rem);
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    margin: 0;
+    background: linear-gradient(90deg, #22d3ee, #f8fafc, #e879f9, #fbbf24);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 32px rgba(34, 211, 238, 0.3);
+  }
+
+  /* Overlays */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: radial-gradient(circle at center, rgba(15, 23, 42, 0.55), rgba(2, 6, 23, 0.88));
+  }
+
+  .modal {
+    width: min(860px, 100%);
+    max-height: 92vh;
+    overflow-y: auto;
+    border-radius: 24px;
+    padding: 24px;
+  }
+
+  .modal-sm { width: min(520px, 100%); }
+
+  .mode-switch {
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 16px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    gap: 4px;
+  }
+  .mode-btn {
+    border: none;
+    cursor: pointer;
+    padding: 9px 18px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 0.9rem;
+    color: #94a3b8;
+    background: transparent;
+    transition: all 0.15s ease;
+  }
+  .mode-btn.active-1p {
+    background: linear-gradient(135deg, #22d3ee, #34d399);
+    color: #020617;
+    box-shadow: 0 0 16px rgba(34, 211, 238, 0.4);
+  }
+  .mode-btn.active-2p {
+    background: linear-gradient(135deg, #e879f9, #38bdf8);
+    color: #020617;
+    box-shadow: 0 0 16px rgba(232, 121, 249, 0.4);
+  }
+
+  .gear-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 14px 0 18px;
+  }
+  @media (max-width: 600px) {
+    .gear-row { grid-template-columns: 1fr; }
+  }
+  .gear-card {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 16px;
+    padding: 12px;
+    text-align: left;
+  }
+  .gear-card.unlocked {
+    border-color: rgba(52, 211, 153, 0.65);
+    box-shadow: 0 0 16px rgba(52, 211, 153, 0.18);
+  }
+  .gear-title {
+    font-weight: 800;
+    font-size: 0.92rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .gear-desc { font-size: 0.76rem; color: var(--muted); line-height: 1.3; }
+
+  .stage-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  @media (max-width: 640px) {
+    .stage-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .stage-pill {
+    cursor: pointer;
+    border-radius: 12px;
+    padding: 9px 10px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: #e2e8f0;
+    text-align: left;
+    transition: all 0.15s ease;
+  }
+  .stage-pill:hover { border-color: var(--cyan); }
+  .stage-pill.selected {
+    border-color: var(--gold);
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.32);
+    background: rgba(30, 41, 59, 0.95);
+  }
+
+  /* HUD 1P */
+  #hud1p {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 20;
+    padding: 12px 14px;
+    pointer-events: none;
+  }
+  .hud-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+  .hud-panel {
+    border-radius: 16px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(15, 23, 42, 0.9);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #22d3ee, #34d399, #fbbf24);
+    transition: width 0.08s linear;
+  }
+  .gear-hud-row {
+    display: flex;
+    gap: 8px;
+    max-width: 1180px;
+    margin: 8px auto 0;
+    flex-wrap: wrap;
+  }
+  .gear-badge {
+    border-radius: 12px;
+    padding: 5px 10px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    background: rgba(9, 15, 34, 0.84);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    min-width: 145px;
+  }
+  .gear-badge.active {
+    border-color: var(--cyan);
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
+    color: #cffafe;
+  }
+  .gear-badge.pulse {
+    animation: pulseGlow 1.5s infinite ease-in-out;
+  }
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 8px rgba(34, 211, 238, 0.35); }
+    50% { box-shadow: 0 0 20px rgba(34, 211, 238, 0.78); }
+  }
+
+  /* HUD 2P */
+  #hud2p {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 20;
+    padding: 10px 12px;
+    pointer-events: none;
+  }
+  .hud2p-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .hud2p-card {
+    border-radius: 14px;
+    padding: 8px 12px;
+  }
+  .hud-btn {
+    pointer-events: auto;
+    cursor: pointer;
+    border-radius: 12px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    color: #f8fafc;
+    background: rgba(9, 15, 34, 0.88);
+    border: 1px solid rgba(34, 211, 238, 0.3);
+  }
+
+  /* Quest Options */
+  .quest-opts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 16px 0;
+  }
+  @media (max-width: 600px) {
+    .quest-opts { grid-template-columns: 1fr; }
+  }
+  .quest-opt {
+    cursor: pointer;
+    text-align: left;
+    padding: 13px 15px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    color: #f1f5f9;
+    font-weight: 700;
+    font-size: 0.95rem;
+    transition: all 0.14s ease;
+  }
+  .quest-opt:hover:not(:disabled) {
+    border-color: var(--cyan);
+    background: rgba(30, 41, 59, 0.95);
+  }
+  .quest-opt.correct {
+    border-color: var(--emerald);
+    background: rgba(16, 185, 129, 0.25);
+    color: #d1fae5;
+  }
+  .quest-opt.wrong {
+    border-color: var(--rose);
+    background: rgba(244, 63, 94, 0.25);
+    color: #ffe4e6;
+  }
+
+  /* Toast Banner */
+  #toast {
+    position: fixed;
+    top: 104px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-weight: 900;
+    font-size: 0.95rem;
+    background: linear-gradient(135deg, rgba(34,211,238,0.95), rgba(52,211,153,0.95));
+    color: #020617;
+    box-shadow: 0 0 28px rgba(34, 211, 238, 0.65);
+    pointer-events: none;
+  }
+
+  /* Mobile controls */
+  #touchControls {
+    position: fixed;
+    inset: auto 0 14px 0;
+    z-index: 18;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    pointer-events: none;
+  }
+  .touch-btn {
+    pointer-events: auto;
+    width: 58px;
+    height: 52px;
+    border-radius: 14px;
+    border: 1px solid rgba(34,211,238,0.35);
+    background: rgba(9, 15, 34, 0.72);
+    color: #e0f2fe;
+    font-size: 1.25rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  @media (min-width: 900px) {
+    #touchControls { display: none; }
+  }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 16px 0;
+  }
+  @media (max-width: 560px) {
+    .stat-grid { grid-template-columns: 1fr; }
+  }
+  .stat-box {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 16px;
+    padding: 14px;
+  }
+  .stat-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    margin: 6px 0;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- Toast Notification -->
+<div id="toast" class="hidden">UNLOCKED!</div>
+
+<!-- 1-PLAYER HUD -->
+<div id="hud1p" class="hidden">
+  <div class="hud-bar">
+    <div class="glass hud-panel">
+      <div>
+        <div style="font-size:0.7rem;color:#94a3b8;font-weight:700;">STAGE <span id="hStageNum">1</span> / 10</div>
+        <div id="hStageName" style="font-size:0.95rem;font-weight:900;color:#22d3ee;">Neon Cyber-Grid</div>
+      </div>
+      <div style="width:140px;">
+        <div style="display:flex;justify-content:space-between;font-size:0.68rem;color:#cbd5e1;margin-bottom:3px;">
+          <span id="hDist">0 / 900m</span>
+          <span id="hLives">❤️❤️❤️</span>
+        </div>
+        <div class="progress-track"><div id="hDistBar" class="progress-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="glass hud-panel">
+      <div style="text-align:right;">
+        <div style="font-size:0.68rem;color:#94a3b8;font-weight:700;">SCORE</div>
+        <div id="hScore" style="font-size:1.15rem;font-weight:900;color:#f8fafc;">0</div>
+      </div>
+      <div style="text-align:right;border-left:1px solid rgba(255,255,255,0.12);padding-left:12px;">
+        <div style="font-size:0.68rem;color:#fde68a;font-weight:700;">ENERGY COINS</div>
+        <div id="hCoins" style="font-size:1.15rem;font-weight:900;color:#fbbf24;">0</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button id="btnMute1p" class="hud-btn" title="Toggle Sound">🔊</button>
+        <button id="btnPause1p" class="hud-btn" title="Pause">⏸️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gear Milestone Progress Bars -->
+  <div class="gear-hud-row">
+    <div id="gBadgeHover" class="gear-badge">
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+        <span>🛸 Hoverboard</span><span id="gTxtHover">0 / 1000</span>
+      </div>
+      <div class="progress-track" style="height:5px;"><div id="gBarHover" class="progress-fill" style="background:linear-gradient(90deg,#06b6d4,#67e8f9);"></div></div>
+    </div>
+    <div id="gBadgeSkate" class="gear-badge">
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+        <span>🛹 Skateboard</span><span id="gTxtSkate">0 / 2000</span>
+      </div>
+      <div class="progress-track" style="height:5px;"><div id="gBarSkate" class="progress-fill" style="background:linear-gradient(90deg,#d946ef,#38bdf8);"></div></div>
+    </div>
+    <div id="gBadgePet" class="gear-badge">
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+        <span>🦉 Cyber-Owl Pet</span><span id="gTxtPet">0 / 3000</span>
+      </div>
+      <div class="progress-track" style="height:5px;"><div id="gBarPet" class="progress-fill" style="background:linear-gradient(90deg,#10b981,#fbbf24);"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 2-PLAYER SPLIT-SCREEN HUD -->
+<div id="hud2p" class="hidden">
+  <div class="hud2p-grid">
+    <!-- P1 -->
+    <div class="glass hud2p-card" style="border-color:rgba(52,211,153,0.45);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:0.82rem;">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span style="background:#34d399;color:#020617;padding:1px 7px;border-radius:6px;font-weight:900;">P1</span>
+          <span id="p1Stage" style="color:#fbbf24;font-weight:800;">S1</span>
+          <span id="p1Lives">❤️❤️❤️</span>
+        </div>
+        <div style="font-weight:900;">
+          <span id="p1Score">0</span> &nbsp; <span style="color:#fbbf24;">⬡ <span id="p1Coins">0</span></span>
+        </div>
+      </div>
+      <div class="progress-track" style="height:6px;margin-bottom:4px;"><div id="p1Bar" class="progress-fill"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.68rem;color:#cbd5e1;">
+        <span id="p1Dist">0 / 900m</span>
+        <span>
+          <span id="p1Hover" class="hidden" style="color:#22d3ee;font-weight:800;">[HOVER] </span>
+          <span id="p1Skate" class="hidden" style="color:#e879f9;font-weight:800;">[SKATE] </span>
+          <span id="p1Pet" class="hidden" style="color:#34d399;font-weight:800;">[OWL] </span>
+          WASD
+        </span>
+      </div>
+    </div>
+
+    <!-- P2 -->
+    <div class="glass hud2p-card" style="border-color:rgba(56,189,248,0.45);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:0.82rem;">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span style="background:#38bdf8;color:#020617;padding:1px 7px;border-radius:6px;font-weight:900;">P2</span>
+          <span id="p2Stage" style="color:#fbbf24;font-weight:800;">S1</span>
+          <span id="p2Lives">❤️❤️❤️</span>
+        </div>
+        <div style="font-weight:900;">
+          <span id="p2Score">0</span> &nbsp; <span style="color:#fbbf24;">⬡ <span id="p2Coins">0</span></span>
+        </div>
+      </div>
+      <div class="progress-track" style="height:6px;margin-bottom:4px;"><div id="p2Bar" class="progress-fill" style="background:linear-gradient(90deg,#38bdf8,#e879f9,#fbbf24);"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.68rem;color:#cbd5e1;">
+        <span id="p2Dist">0 / 900m</span>
+        <span>
+          <span id="p2Hover" class="hidden" style="color:#22d3ee;font-weight:800;">[HOVER] </span>
+          <span id="p2Skate" class="hidden" style="color:#e879f9;font-weight:800;">[SKATE] </span>
+          <span id="p2Pet" class="hidden" style="color:#34d399;font-weight:800;">[OWL] </span>
+          ARROWS
+        </span>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex;justify-content:center;gap:8px;margin-top:6px;">
+    <button id="btnMute2p" class="hud-btn">🔊</button>
+    <button id="btnPause2p" class="hud-btn">⏸️</button>
+  </div>
+</div>
+
+<!-- Touch Controls (Mobile 1P) -->
+<div id="touchControls" class="hidden">
+  <button id="tLeft" class="touch-btn">◀</button>
+  <button id="tJump" class="touch-btn">▲</button>
+  <button id="tSlide" class="touch-btn">▼</button>
+  <button id="tRight" class="touch-btn">▶</button>
+</div>
+
+<!-- MAIN MENU OVERLAY -->
+<div id="menuOverlay" class="overlay">
+  <div class="glass modal">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;">
+      <div>
+        <div style="font-size:0.74rem;font-weight:800;letter-spacing:0.18em;color:#22d3ee;margin-bottom:4px;">FUTURISTIC EDUCATIONAL ENDLESS RUNNER</div>
+        <h1 class="neon-title">LexiRun: Odyssey of Words</h1>
+      </div>
+      <div style="background:rgba(15,23,42,0.85);border:1px solid rgba(251,191,36,0.35);padding:10px 16px;border-radius:14px;text-align:right;">
+        <div style="font-size:0.68rem;color:#fde68a;font-weight:700;">BANKED ENERGY COINS</div>
+        <div id="menuCoins" style="font-size:1.3rem;font-weight:900;color:#fbbf24;">0</div>
+      </div>
+    </div>
+
+    <p style="margin:0 0 16px;color:#cbd5e1;font-size:0.92rem;">
+      Sprint across <b>10 neon sci-fi worlds</b>, dodge <b>UFOs &amp; Cyber-Monsters</b>, collect crystal-clear <b>hexagonal Energy Coins</b>, unlock futuristic gear, and conquer progressive <b>English Quests</b> after every stage!
+    </p>
+
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
+      <div class="mode-switch">
+        <button id="btnMode1P" class="mode-btn active-1p">1 Player</button>
+        <button id="btnMode2P" class="mode-btn">2 Players (Split-Screen)</button>
+      </div>
+      <div id="menuControlsHint" style="font-size:0.8rem;color:#cbd5e1;background:rgba(15,23,42,0.8);padding:8px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.08);">
+        <b>Controls:</b> A/D or ◀/▶ Lane &bull; W/Space/▲ Jump &bull; S/▼ Slide
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+      <button id="btnPlay" class="btn btn-primary" style="font-size:1.05rem;padding:14px 30px;">LAUNCH STAGE <span id="btnPlayNum">1</span></button>
+      <button id="btnToggleStages" class="btn btn-secondary">SELECT STAGE (1–10)</button>
+      <button id="btnMenuMute" class="btn btn-secondary">🔊 SOUND ON</button>
+    </div>
+
+    <!-- Unlockable Gear Showcase -->
+    <div class="gear-row">
+      <div id="mGearHover" class="gear-card">
+        <div class="gear-title"><span>🛸 Plasma Hoverboard</span><span style="color:#22d3ee;">1,000</span></div>
+        <div class="gear-desc">Anti-gravity cyan board beneath your feet. Absorbs 1 hit &amp; boosts jump lift!</div>
+      </div>
+      <div id="mGearSkate" class="gear-card">
+        <div class="gear-title"><span>🛹 Quantum Skateboard</span><span style="color:#e879f9;">2,000</span></div>
+        <div class="gear-desc">Dual energy wheels &amp; spark trails. Adds 1.5x score multiplier &amp; coin pull!</div>
+      </div>
+      <div id="mGearPet" class="gear-card">
+        <div class="gear-title"><span>🦉 Cyber-Owl Drone Pet</span><span style="color:#34d399;">3,000</span></div>
+        <div class="gear-desc">Robotic owl companion with visible magnet beam pulling nearby coins &amp; 2x score!</div>
+      </div>
+    </div>
+
+    <!-- Stage Selector -->
+    <div id="stageGridWrap" class="hidden">
+      <div style="font-size:0.78rem;font-weight:800;color:#94a3b8;letter-spacing:0.1em;">CHOOSE YOUR SECTOR</div>
+      <div id="stageGrid" class="stage-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PAUSE OVERLAY -->
+<div id="pauseOverlay" class="overlay hidden">
+  <div class="glass modal modal-sm" style="text-align:center;">
+    <h2 style="margin:0 0 8px;font-size:1.9rem;color:#22d3ee;">SYSTEM PAUSED</h2>
+    <p style="margin:0 0 20px;color:#cbd5e1;">Take a breather, runner.</p>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button id="btnResume" class="btn btn-primary">RESUME</button>
+      <button id="btnPauseMenu" class="btn btn-secondary">MAIN MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- QUEST OVERLAY -->
+<div id="questOverlay" class="overlay hidden">
+  <div class="glass modal" style="max-width:660px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span id="qBadge" style="background:rgba(34,211,238,0.18);border:1px solid #22d3ee;color:#67e8f9;padding:4px 12px;border-radius:999px;font-size:0.75rem;font-weight:800;">STAGE 1 QUEST</span>
+      <span id="qProgress" style="font-weight:800;color:#fbbf24;font-size:0.9rem;">1 / 3</span>
+    </div>
+    <h2 id="qTitle" style="margin:4px 0 6px;font-size:1.6rem;color:#f8fafc;">Neon Cyber-Grid Quest</h2>
+    <div id="qCategory" style="font-size:0.78rem;color:#e879f9;font-weight:800;letter-spacing:0.08em;margin-bottom:14px;">VOCABULARY</div>
+
+    <div id="qPrompt" style="font-size:1.15rem;font-weight:700;line-height:1.45;background:rgba(15,23,42,0.8);padding:16px;border-radius:16px;border:1px solid rgba(255,255,255,0.08);">
+      Question prompt
+    </div>
+
+    <div id="qOptions" class="quest-opts"></div>
+
+    <div id="qFeedback" class="hidden" style="border-radius:14px;padding:12px 15px;margin-bottom:12px;">
+      <div id="qFbTitle" style="font-weight:900;margin-bottom:4px;"></div>
+      <div id="qFbText" style="font-size:0.88rem;color:#e2e8f0;"></div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div id="qEarned" style="font-weight:800;color:#fbbf24;">+0 Energy Coins</div>
+      <button id="btnQuestNext" class="btn btn-primary hidden">NEXT →</button>
+    </div>
+  </div>
+</div>
+
+<!-- 1P GAME OVER OVERLAY -->
+<div id="gameOverOverlay" class="overlay hidden">
+  <div class="glass modal modal-sm" style="text-align:center;">
+    <h2 style="margin:0 0 6px;font-size:2rem;color:#fb7185;">SIGNAL LOST</h2>
+    <p style="margin:0 0 16px;color:#cbd5e1;">Your run ended, but your Energy Coins are saved!</p>
+    <div class="stat-box" style="margin-bottom:18px;">
+      <div class="stat-line"><span style="color:#94a3b8;">Score</span><b id="goScore">0</b></div>
+      <div class="stat-line"><span style="color:#94a3b8;">Coins Collected</span><b id="goCoins" style="color:#fbbf24;">0</b></div>
+      <div class="stat-line"><span style="color:#94a3b8;">Total Banked</span><b id="goTotalCoins" style="color:#34d399;">0</b></div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button id="btnRetry" class="btn btn-primary" style="flex:1;">RETRY STAGE</button>
+      <button id="btnGoMenu" class="btn btn-secondary" style="flex:1;">MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- 1P VICTORY OVERLAY -->
+<div id="victoryOverlay" class="overlay hidden">
+  <div class="glass modal modal-sm" style="text-align:center;">
+    <div style="font-size:2.6rem;">🏆</div>
+    <h2 id="vTitle" style="margin:4px 0 6px;font-size:1.9rem;color:#34d399;">STAGE COMPLETE!</h2>
+    <p id="vSub" style="margin:0 0 16px;color:#cbd5e1;">Awesome vocabulary mastery!</p>
+    <div class="stat-box" style="margin-bottom:18px;">
+      <div class="stat-line"><span style="color:#94a3b8;">Score</span><b id="vScore">0</b></div>
+      <div class="stat-line"><span style="color:#94a3b8;">Quest Bonus</span><b id="vBonus" style="color:#fbbf24;">+0</b></div>
+      <div class="stat-line"><span style="color:#94a3b8;">Total Banked</span><b id="vTotal" style="color:#22d3ee;">0</b></div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button id="btnNextStage" class="btn btn-primary" style="flex:1;">NEXT STAGE →</button>
+      <button id="btnVicMenu" class="btn btn-secondary" style="flex:1;">MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2P WINNER OVERLAY -->
+<div id="winner2pOverlay" class="overlay hidden">
+  <div class="glass modal" style="max-width:680px;text-align:center;">
+    <div style="font-size:2.6rem;">🏆</div>
+    <h2 id="w2pTitle" style="margin:4px 0 6px;font-size:2.1rem;color:#fbbf24;">PLAYER 1 WINS!</h2>
+    <p style="margin:0 0 14px;color:#cbd5e1;">Head-to-Head Odyssey Results</p>
+    <div class="stat-grid">
+      <div class="stat-box" style="border-color:rgba(52,211,153,0.5);">
+        <div style="font-weight:900;color:#34d399;margin-bottom:8px;">PLAYER 1 <span id="w2pBadge1" class="hidden">👑</span></div>
+        <div class="stat-line"><span style="color:#94a3b8;">Score</span><b id="w2pS1">0</b></div>
+        <div class="stat-line"><span style="color:#94a3b8;">Coins</span><b id="w2pC1" style="color:#fbbf24;">0</b></div>
+        <div class="stat-line"><span style="color:#94a3b8;">Stage</span><b id="w2pSt1">1</b></div>
+        <div class="stat-line"><span style="color:#94a3b8;">Quests</span><b id="w2pQ1">0</b></div>
+      </div>
+      <div class="stat-box" style="border-color:rgba(56,189,248,0.5);">
+        <div style="font-weight:900;color:#38bdf8;margin-bottom:8px;">PLAYER 2 <span id="w2pBadge2" class="hidden">👑</span></div>
+        <div class="stat-line"><span style="color:#94a3b8;">Score</span><b id="w2pS2">0</b></div>
+        <div class="stat-line"><span style="color:#94a3b8;">Coins</span><b id="w2pC2" style="color:#fbbf24;">0</b></div>
+        <div class="stat-line"><span style="color:#94a3b8;">Stage</span><b id="w2pSt2">1</b></div>
+        <div class="stat-line"><span style="color:#94a3b8;">Quests</span><b id="w2pQ2">0</b></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button id="btn2pReplay" class="btn btn-magenta" style="flex:1;">PLAY AGAIN</button>
+      <button id="btn2pMenu" class="btn btn-secondary" style="flex:1;">MAIN MENU</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+
+  // =========================================================
+  // 1. AUDIO ENGINE (Web Audio API — 100% Offline Sci-Fi SFX)
+  // =========================================================
+  const sfx = {
+    ctx: null,
+    muted: false,
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    },
+    tone(freq, dur, type = 'sine', vol = 0.08, slide = 0) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), now + dur);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    },
+    coin() { this.tone(880, 0.09, 'triangle', 0.07, 420); },
+    lane() { this.tone(360, 0.06, 'sine', 0.04, 120); },
+    jump() { this.tone(240, 0.16, 'sawtooth', 0.05, 380); },
+    slide() { this.tone(280, 0.15, 'triangle', 0.05, -160); },
+    hit() { this.tone(130, 0.25, 'sawtooth', 0.11, -70); },
+    shield() { this.tone(620, 0.22, 'sine', 0.08, -240); },
+    unlock() {
+      [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.18, 'triangle', 0.09), i * 85));
+    },
+    correct() {
+      this.tone(660, 0.12, 'triangle', 0.08);
+      setTimeout(() => this.tone(990, 0.18, 'triangle', 0.09), 90);
+    },
+    wrong() { this.tone(200, 0.26, 'sawtooth', 0.08, -80); },
+    victory() {
+      [440, 554, 659, 880].forEach((f, i) => setTimeout(() => this.tone(f, 0.22, 'triangle', 0.08), i * 95));
+    },
+    toggle() {
+      this.muted = !this.muted;
+      return this.muted;
+    }
+  };
+
+  // =========================================================
+  // 2. TEN FUTURISTIC STAGES
+  // =========================================================
+  const STAGES = [
+    { id: 1, name: 'Neon Cyber-Grid',  dist: 900,  speed: 380, questReward: 120, questCat: 'VOCABULARY',        skyTop: '#030712', skyBot: '#0e2246', horizon: '#22d3ee', accent: '#22d3ee', track: '#0b1224', monster: 'beast',    bgType: 'city' },
+    { id: 2, name: 'Orbital Skyway',   dist: 980,  speed: 410, questReward: 140, questCat: 'SYNONYMS',          skyTop: '#020617', skyBot: '#1e1b4b', horizon: '#818cf8', accent: '#38bdf8', track: '#0f172a', monster: 'drone',    bgType: 'rings' },
+    { id: 3, name: 'Plasma Canyon',    dist: 1050, speed: 435, questReward: 160, questCat: 'ANTONYMS',          skyTop: '#160412', skyBot: '#4a044e', horizon: '#e879f9', accent: '#e879f9', track: '#1c0c24', monster: 'sentinel', bgType: 'canyon' },
+    { id: 4, name: 'Quantum Tundra',   dist: 1120, speed: 460, questReward: 180, questCat: 'GRAMMAR',           skyTop: '#021520', skyBot: '#0c4a6e', horizon: '#67e8f9', accent: '#a5f3fc', track: '#082032', monster: 'beast',    bgType: 'peaks' },
+    { id: 5, name: 'Bio-Dome Alpha',   dist: 1200, speed: 485, questReward: 200, questCat: 'IDIOMS',            skyTop: '#021712', skyBot: '#064e3b', horizon: '#34d399', accent: '#34d399', track: '#07221b', monster: 'drone',    bgType: 'arches' },
+    { id: 6, name: 'Asteroid Highway', dist: 1280, speed: 510, questReward: 220, questCat: 'WORD TRIVIA',       skyTop: '#09090b', skyBot: '#27272a', horizon: '#fbbf24', accent: '#fbbf24', track: '#18181b', monster: 'sentinel', bgType: 'asteroids' },
+    { id: 7, name: 'Chrono Citadel',   dist: 1360, speed: 535, questReward: 240, questCat: 'SENTENCE REPAIR',   skyTop: '#0f0a28', skyBot: '#312e81', horizon: '#c084fc', accent: '#c084fc', track: '#161130', monster: 'drone',    bgType: 'arches' },
+    { id: 8, name: 'Nebula Rift',      dist: 1450, speed: 560, questReward: 260, questCat: 'PREFIX & SUFFIX',   skyTop: '#19051f', skyBot: '#581c87', horizon: '#f472b6', accent: '#f472b6', track: '#200a28', monster: 'beast',    bgType: 'rings' },
+    { id: 9, name: 'Singularity Core', dist: 1550, speed: 590, questReward: 290, questCat: 'ADVANCED IDIOMS',   skyTop: '#0a0206', skyBot: '#4c0519', horizon: '#fb7185', accent: '#fb7185', track: '#1c060d', monster: 'sentinel', bgType: 'portal' },
+    { id: 10, name: 'Astral Zenith',   dist: 1680, speed: 620, questReward: 350, questCat: 'MASTER ODYSSEY',    skyTop: '#020617', skyBot: '#1d4ed8', horizon: '#fbbf24', accent: '#34d399', track: '#0a1228', monster: 'drone',    bgType: 'portal' }
+  ];
+
+  // =========================================================
+  // 3. PROGRESSIVE ENGLISH QUESTS (10 STAGES × 3 QUESTIONS)
+  // =========================================================
+  const QUESTS = {
+    1: [
+      { q: 'Which word means "extremely bright and colorful"?', opts: ['Vivid', 'Silent', 'Fragile', 'Hollow'], ans: 0, why: 'Vivid describes intense, bright colors or very clear mental images.' },
+      { q: 'Choose the best word to complete: "The neon rover moved with great ___."', opts: ['velocity', 'pillow', 'whisper', 'cactus'], ans: 0, why: 'Velocity means speed in a given direction.' },
+      { q: 'Which word is a noun?', opts: ['Orbit', 'Quickly', 'Glows', 'Electric'], ans: 0, why: 'An orbit is a thing — the curved path around a planet or star.' }
+    ],
+    2: [
+      { q: 'Pick a synonym for "COURAGEOUS":', opts: ['Brave', 'Sleepy', 'Careless', 'Tiny'], ans: 0, why: 'Courageous and brave both mean showing courage in the face of danger.' },
+      { q: 'Pick a synonym for "ILLUMINATE":', opts: ['Darken', 'Light up', 'Freeze', 'Scatter'], ans: 1, why: 'To illuminate means to shine light on something or make it clearer.' },
+      { q: 'Pick a synonym for "EXPAND":', opts: ['Shrink', 'Grow', 'Hide', 'Break'], ans: 1, why: 'Expand means to become larger in size, volume, or scope.' }
+    ],
+    3: [
+      { q: 'Pick an antonym for "ANCIENT":', opts: ['Modern', 'Rusty', 'Hidden', 'Heavy'], ans: 0, why: 'Ancient means very old, so its opposite is modern (new/present-day).' },
+      { q: 'Pick an antonym for "SCARCE":', opts: ['Rare', 'Abundant', 'Empty', 'Weak'], ans: 1, why: 'Scarce means hard to find; abundant means plentiful.' },
+      { q: 'Pick an antonym for "FRAGILE":', opts: ['Delicate', 'Sturdy', 'Glass', 'Soft'], ans: 1, why: 'Fragile breaks easily, while sturdy is strong and solid.' }
+    ],
+    4: [
+      { q: 'Choose the correct sentence:', opts: ['She go to space daily.', 'She goes to space daily.', 'She going to space.', 'She gone to space.'], ans: 1, why: 'With third-person singular "she", present tense verbs take -es/-s: "goes".' },
+      { q: '"If it ___ tomorrow, the launch will delay."', opts: ['rains', 'rained', 'raining', 'rain'], ans: 0, why: 'In a first conditional sentence, use present simple after "if".' },
+      { q: 'Which word is the correct plural?', opts: ['Galaxys', 'Galaxies', 'Galaxees', 'Galax'], ans: 1, why: 'Words ending in consonant + y change to -ies in the plural.' }
+    ],
+    5: [
+      { q: 'What does the idiom "break the ice" mean?', opts: ['Start a friendly conversation', 'Freeze the room', 'End a friendship', 'Skip a task'], ans: 0, why: 'Breaking the ice helps people relax and talk when meeting for the first time.' },
+      { q: 'What does "piece of cake" mean?', opts: ['Very difficult', 'Very easy', 'Very noisy', 'Very expensive'], ans: 1, why: 'Calling a task a piece of cake means it is effortless to complete.' },
+      { q: 'What does "once in a blue moon" mean?', opts: ['Every night', 'Very rarely', 'Twice a week', 'Forever'], ans: 1, why: 'A blue moon is uncommon, so the idiom means something happens very rarely.' }
+    ],
+    6: [
+      { q: 'Which word comes from Greek roots meaning "far" and "writing"?', opts: ['Telegraph', 'Microscope', 'Submarine', 'Bicycle'], ans: 0, why: 'Tele (far) + graph (write) = telegraph!' },
+      { q: 'What is a word that reads the same forwards and backwards (like "RADAR") called?', opts: ['Acronym', 'Palindrome', 'Homophone', 'Metaphor'], ans: 1, why: 'A palindrome reads identically in both directions.' },
+      { q: 'Which word means "able to be heard"?', opts: ['Visible', 'Audible', 'Edible', 'Flexible'], ans: 1, why: 'Audible comes from the Latin root "audire" (to hear).' }
+    ],
+    7: [
+      { q: 'Complete smoothly: "Neither the pilot ___ the navigator saw the asteroid."', opts: ['or', 'nor', 'and', 'but'], ans: 1, why: '"Neither" always pairs with "nor".' },
+      { q: 'Choose the best word: "The engine hummed ___ than before."', opts: ['quiet', 'quietly', 'more quietly', 'most quiet'], ans: 2, why: 'Use the comparative adverb "more quietly" when comparing two states.' },
+      { q: 'Identify the error-free phrase:', opts: ['Their going to Mars.', 'There going to Mars.', "They're going to Mars.", 'Theyre going to Mars.'], ans: 2, why: '"They\'re" is the contraction for "they are".' }
+    ],
+    8: [
+      { q: 'What does the prefix "ANTI-" mean (as in anti-gravity)?', opts: ['Under', 'Against', 'Twice', 'Around'], ans: 1, why: '"Anti-" means opposed to or against.' },
+      { q: 'What does the suffix "-LESS" mean (as in weightless)?', opts: ['Full of', 'Without', 'Before', 'Making'], ans: 1, why: '"-less" means without (weightless = without weight).' },
+      { q: 'What does the prefix "CHRON-" refer to (as in chronological)?', opts: ['Space', 'Time', 'Water', 'Light'], ans: 1, why: '"Chron-" comes from Greek "khronos", meaning time.' }
+    ],
+    9: [
+      { q: 'What does "burn the midnight oil" mean?', opts: ['Waste fuel', 'Work or study late at night', 'Sleep early', 'Cancel a mission'], ans: 1, why: 'Before electricity, working late required burning oil lamps past midnight.' },
+      { q: 'What does "cut corners" mean?', opts: ['Drive safely', 'Do something cheaply or carelessly', 'Build a circle', 'Plan carefully'], ans: 1, why: 'Cutting corners skips important steps to save time or effort.' },
+      { q: 'What does "hit the nail on the head" mean?', opts: ['Be exactly right', 'Make a loud mistake', 'Fix a roof', 'Stop trying'], ans: 0, why: 'It means describing a situation or answer with perfect accuracy.' }
+    ],
+    10: [
+      { q: 'Which word means "present everywhere at once"?', opts: ['Ubiquitous', 'Obscure', 'Reluctant', 'Dormant'], ans: 0, why: 'Ubiquitous describes something found everywhere.' },
+      { q: 'Choose the best word: "Her speech was ___ and moved the entire fleet."', opts: ['eloquent', 'clumsy', 'mundane', 'vague'], ans: 0, why: 'Eloquent means fluent, expressive, and persuasive in speaking or writing.' },
+      { q: 'Which literary device is "The stars winked at the weary traveler"?', opts: ['Personification', 'Alliteration', 'Onomatopoeia', 'Oxymoron'], ans: 0, why: 'Personification gives human actions (winking) to non-human things (stars).' }
+    ]
+  };
+
+  // =========================================================
+  // 4. CANVAS, PROJECTION & PERSISTENT SAVE
+  // =========================================================
+  const canvas = $('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = window.innerWidth, H = window.innerHeight;
+  const MAX_Z = 2200;
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W;
+    canvas.height = H;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const SAVE_KEY = 'lexirun_futuristic_save_v1';
+  let save = { totalCoins: 0, unlockedStage: 0 };
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) save = { ...save, ...JSON.parse(raw) };
+  } catch (e) {}
+
+  function persistSave() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+  }
+
+  // Projection helper for pseudo-3D track
+  function project(lane, y, z) {
+    const fov = 340;
+    const zClamped = Math.max(20, z + 260);
+    const scale = fov / zClamped;
+    const horizonY = H * 0.37;
+    const laneSpacing = Math.min(W * 0.29, 250);
+    const sx = W * 0.5 + lane * laneSpacing * scale;
+    const sy = horizonY + (H * 0.52 - y) * scale;
+    return { sx, sy, scale };
+  }
+
+  // =========================================================
+  // 5. GAME STATE & RUNNER MODEL
+  // =========================================================
+  const STATE = { MENU: 0, PLAYING: 1, PAUSED: 2, QUEST: 3, GAMEOVER: 4, VICTORY: 5 };
+  let gameState = STATE.MENU;
+  let isTwoPlayer = false;
+  let selectedStageIdx = 0;
+  let activeQuestIdx = 0; // 0 = P1, 1 = P2
+  let qStep = 0, qEarned = 0;
+  let globalTime = 0;
+
+  // Background stars
+  const stars = Array.from({ length: 70 }, () => ({
+    x: Math.random(), y: Math.random() * 0.42, r: 0.8 + Math.random() * 1.8, tw: Math.random() * Math.PI * 2
+  }));
+
+  function createRunner(id, stageIdx, bankCoins) {
+    return {
+      id,
+      stageIdx,
+      lane: 0, targetLane: 0, x: 0, y: 0, vy: 0,
+      jumping: false, sliding: false, slideTimer: 0, runCycle: 0,
+      lives: 3, alive: true, invuln: 0, shield: bankCoins >= 1000,
+      runDist: 0, runScore: 0, runCoins: 0, totalCoins: bankCoins,
+      questsSolved: 0,
+      speed: STAGES[stageIdx].speed,
+      scrollZ: 0,
+      spawnTimer: 0.9,
+      coinTimer: 0.45,
+      shake: 0,
+      hasHover: bankCoins >= 1000,
+      hasSkate: bankCoins >= 2000,
+      hasPet: bankCoins >= 3000,
+      obstacles: [],
+      coins: [],
+      popups: [],
+      sparks: []
+    };
+  }
+
+  let runners = [createRunner(1, 0, save.totalCoins), createRunner(2, 0, 0)];
+
+  function scoreMult(r) {
+    let m = 1;
+    if (r.hasSkate) m *= 1.5;
+    if (r.hasPet) m *= 2.0;
+    return m;
+  }
+
+  let toastTimer = 0;
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    toastTimer = 2.6;
+  }
+
+  // =========================================================
+  // 6. UI HELPERS & OVERLAYS
+  // =========================================================
+  function hideOverlays() {
+    ['menuOverlay', 'pauseOverlay', 'questOverlay', 'gameOverOverlay', 'victoryOverlay', 'winner2pOverlay'].forEach(id => $(id).classList.add('hidden'));
+  }
+
+  function buildStageGrid() {
+    const grid = $('stageGrid');
+    grid.innerHTML = '';
+    STAGES.forEach((st, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'stage-pill' + (idx === selectedStageIdx ? ' selected' : '');
+      btn.innerHTML = `<div style="font-size:0.7rem;color:${st.accent};font-weight:900;">STAGE ${st.id}</div><div style="font-size:0.82rem;font-weight:700;">${st.name}</div>`;
+      btn.onclick = () => {
+        selectedStageIdx = idx;
+        $('btnPlayNum').textContent = st.id;
+        buildStageGrid();
+        sfx.lane();
+      };
+      grid.appendChild(btn);
+    });
+  }
+
+  function updateMenuUI() {
+    $('menuCoins').textContent = save.totalCoins.toLocaleString();
+    $('btnPlayNum').textContent = STAGES[selectedStageIdx].id;
+    $('mGearHover').classList.toggle('unlocked', save.totalCoins >= 1000);
+    $('mGearSkate').classList.toggle('unlocked', save.totalCoins >= 2000);
+    $('mGearPet').classList.toggle('unlocked', save.totalCoins >= 3000);
+    buildStageGrid();
+  }
+
+  function updateHUD() {
+    if (isTwoPlayer) {
+      runners.forEach((r, idx) => {
+        const p = idx === 0 ? 'p1' : 'p2';
+        const st = STAGES[r.stageIdx];
+        $(`${p}Stage`).textContent = `S${st.id}`;
+        $(`${p}Lives`).textContent = r.alive ? '❤️'.repeat(Math.max(0, r.lives)) + '🖤'.repeat(Math.max(0, 3 - r.lives)) : 'OUT';
+        $(`${p}Score`).textContent = Math.floor(r.runScore).toLocaleString();
+        $(`${p}Coins`).textContent = r.runCoins.toLocaleString();
+        const d = Math.min(st.dist, Math.floor(r.runDist));
+        $(`${p}Dist`).textContent = `${d} / ${st.dist}m`;
+        $(`${p}Bar`).style.width = `${Math.min(100, (d / st.dist) * 100)}%`;
+        $(`${p}Hover`).classList.toggle('hidden', !r.hasHover);
+        $(`${p}Skate`).classList.toggle('hidden', !r.hasSkate);
+        $(`${p}Pet`).classList.toggle('hidden', !r.hasPet);
+      });
+      return;
+    }
+    const r = runners[0];
+    const st = STAGES[r.stageIdx];
+    $('hStageNum').textContent = st.id;
+    $('hStageName').textContent = st.name;
+    $('hStageName').style.color = st.accent;
+    const d = Math.min(st.dist, Math.floor(r.runDist));
+    $('hDist').textContent = `${d} / ${st.dist}m`;
+    $('hDistBar').style.width = `${Math.min(100, (d / st.dist) * 100)}%`;
+    $('hLives').textContent = '❤️'.repeat(Math.max(0, r.lives)) + '🖤'.repeat(Math.max(0, 3 - r.lives));
+    $('hScore').textContent = Math.floor(r.runScore).toLocaleString();
+    $('hCoins').textContent = r.totalCoins.toLocaleString();
+
+    const tc = r.totalCoins;
+    $('gTxtHover').textContent = tc >= 1000 ? 'ACTIVE' : `${tc} / 1000`;
+    $('gBarHover').style.width = `${Math.min(100, (tc / 1000) * 100)}%`;
+    $('gBadgeHover').classList.toggle('active', tc >= 1000);
+    $('gBadgeHover').classList.toggle('pulse', r.shield);
+
+    $('gTxtSkate').textContent = tc >= 2000 ? 'ACTIVE' : `${tc} / 2000`;
+    $('gBarSkate').style.width = `${Math.min(100, (tc / 2000) * 100)}%`;
+    $('gBadgeSkate').classList.toggle('active', tc >= 2000);
+
+    $('gTxtPet').textContent = tc >= 3000 ? 'ACTIVE' : `${tc} / 3000`;
+    $('gBarPet').style.width = `${Math.min(100, (tc / 3000) * 100)}%`;
+    $('gBadgePet').classList.toggle('active', tc >= 3000);
+  }
+
+  function startGame(stageIdx) {
+    sfx.init();
+    selectedStageIdx = stageIdx;
+    hideOverlays();
+    if (isTwoPlayer) {
+      $('hud1p').classList.add('hidden');
+      $('touchControls').classList.add('hidden');
+      $('hud2p').classList.remove('hidden');
+      runners = [createRunner(1, stageIdx, save.totalCoins), createRunner(2, stageIdx, 0)];
+    } else {
+      $('hud2p').classList.add('hidden');
+      $('hud1p').classList.remove('hidden');
+      $('touchControls').classList.remove('hidden');
+      runners = [createRunner(1, stageIdx, save.totalCoins)];
+    }
+    updateHUD();
+    gameState = STATE.PLAYING;
+  }
+
+  function goToMenu() {
+    gameState = STATE.MENU;
+    hideOverlays();
+    $('hud1p').classList.add('hidden');
+    $('hud2p').classList.add('hidden');
+    $('touchControls').classList.add('hidden');
+    updateMenuUI();
+    $('menuOverlay').classList.remove('hidden');
+  }
+
+  // =========================================================
+  // 7. QUEST SYSTEM
+  // =========================================================
+  function openQuest(playerIdx) {
+    sfx.victory();
+    gameState = STATE.QUEST;
+    activeQuestIdx = playerIdx;
+    qStep = 0;
+    qEarned = 0;
+    const r = runners[playerIdx];
+    const st = STAGES[r.stageIdx];
+    $('qBadge').textContent = isTwoPlayer ? `PLAYER ${r.id}'S TURN • STAGE ${st.id} COMPLETE` : `STAGE ${st.id} PORTAL REACHED`;
+    $('qTitle').textContent = `${st.name} Quest`;
+    $('qCategory').textContent = st.questCat;
+    $('qEarned').textContent = '+0 Energy Coins';
+    $('questOverlay').classList.remove('hidden');
+    renderQuestStep();
+  }
+
+  function renderQuestStep() {
+    const r = runners[activeQuestIdx];
+    const st = STAGES[r.stageIdx];
+    const list = QUESTS[st.id];
+    const item = list[qStep];
+    $('qProgress').textContent = `${qStep + 1} / ${list.length}`;
+    $('qPrompt').textContent = item.q;
+    $('qFeedback').classList.add('hidden');
+    $('btnQuestNext').classList.add('hidden');
+
+    const opts = $('qOptions');
+    opts.innerHTML = '';
+    item.opts.forEach((txt, i) => {
+      const b = document.createElement('button');
+      b.className = 'quest-opt';
+      b.innerHTML = `<span style="color:#fbbf24;margin-right:8px;">${String.fromCharCode(65 + i)}.</span>${txt}`;
+      b.onclick = () => answerQuest(i, b);
+      opts.appendChild(b);
+    });
+  }
+
+  function answerQuest(choice, btn) {
+    const r = runners[activeQuestIdx];
+    const st = STAGES[r.stageIdx];
+    const item = QUESTS[st.id][qStep];
+    const all = Array.from($('qOptions').children);
+    all.forEach(b => b.disabled = true);
+
+    const fb = $('qFeedback');
+    fb.classList.remove('hidden');
+    if (choice === item.ans) {
+      sfx.correct();
+      r.questsSolved++;
+      const bonus = st.questReward;
+      qEarned += bonus;
+      r.runCoins += bonus;
+      r.totalCoins += bonus;
+      r.runScore += bonus * 2;
+      checkGearUnlocks(r);
+      btn.classList.add('correct');
+      fb.style.background = 'rgba(16,185,129,0.18)';
+      fb.style.border = '1px solid #34d399';
+      $('qFbTitle').style.color = '#34d399';
+      $('qFbTitle').textContent = `Brilliant! +${bonus} Energy Coins`;
+      $('qFbText').textContent = item.why;
+    } else {
+      sfx.wrong();
+      btn.classList.add('wrong');
+      all[item.ans].classList.add('correct');
+      fb.style.background = 'rgba(244,63,94,0.18)';
+      fb.style.border = '1px solid #fb7185';
+      $('qFbTitle').style.color = '#fda4af';
+      $('qFbTitle').textContent = 'Good try! Here is the answer:';
+      $('qFbText').textContent = item.why;
+    }
+    $('qEarned').textContent = `+${qEarned.toLocaleString()} Energy Coins`;
+    const next = $('btnQuestNext');
+    next.textContent = qStep < QUESTS[st.id].length - 1 ? 'NEXT QUESTION →' : (isTwoPlayer ? 'CONTINUE RACE →' : 'COMPLETE STAGE →');
+    next.classList.remove('hidden');
+  }
+
+  $('btnQuestNext').onclick = () => {
+    const r = runners[activeQuestIdx];
+    const st = STAGES[r.stageIdx];
+    if (qStep < QUESTS[st.id].length - 1) {
+      qStep++;
+      renderQuestStep();
+      return;
+    }
+    $('questOverlay').classList.add('hidden');
+    if (isTwoPlayer) {
+      r.runDist = 0;
+      r.obstacles = [];
+      r.coins = [];
+      if (r.stageIdx < STAGES.length - 1) r.stageIdx++;
+      r.speed = STAGES[r.stageIdx].speed;
+      r.shield = r.hasHover;
+      gameState = STATE.PLAYING;
+      updateHUD();
+      return;
+    }
+    // 1P Victory
+    save.totalCoins = r.totalCoins;
+    save.unlockedStage = Math.max(save.unlockedStage, Math.min(STAGES.length - 1, r.stageIdx + 1));
+    persistSave();
+    $('vTitle').textContent = `STAGE ${st.id} COMPLETE!`;
+    $('vSub').textContent = r.stageIdx === STAGES.length - 1 ? 'You conquered the entire Odyssey of Words!' : 'Ready for the next futuristic sector?';
+    $('vScore').textContent = Math.floor(r.runScore).toLocaleString();
+    $('vBonus').textContent = `+${qEarned.toLocaleString()} Coins`;
+    $('vTotal').textContent = save.totalCoins.toLocaleString();
+    $('btnNextStage').textContent = r.stageIdx < STAGES.length - 1 ? `NEXT STAGE (${st.id + 1}) →` : 'PLAY AGAIN';
+    $('victoryOverlay').classList.remove('hidden');
+    gameState = STATE.VICTORY;
+  };
+
+  function checkGearUnlocks(r) {
+    if (!r.hasHover && r.totalCoins >= 1000) {
+      r.hasHover = true; r.shield = true; sfx.unlock();
+      showToast(`P${r.id}: PLASMA HOVERBOARD UNLOCKED!`);
+    }
+    if (!r.hasSkate && r.totalCoins >= 2000) {
+      r.hasSkate = true; sfx.unlock();
+      showToast(`P${r.id}: QUANTUM SKATEBOARD UNLOCKED!`);
+    }
+    if (!r.hasPet && r.totalCoins >= 3000) {
+      r.hasPet = true; sfx.unlock();
+      showToast(`P${r.id}: CYBER-OWL PET UNLOCKED!`);
+    }
+  }
+
+  function show2PWinner() {
+    gameState = STATE.VICTORY;
+    $('hud2p').classList.add('hidden');
+    const [p1, p2] = runners;
+    const tie = Math.floor(p1.runScore) === Math.floor(p2.runScore);
+    const p1Win = p1.runScore > p2.runScore;
+    $('w2pTitle').textContent = tie ? "IT'S A TIE!" : (p1Win ? 'PLAYER 1 WINS!' : 'PLAYER 2 WINS!');
+    $('w2pBadge1').classList.toggle('hidden', tie || !p1Win);
+    $('w2pBadge2').classList.toggle('hidden', tie || p1Win);
+    $('w2pS1').textContent = Math.floor(p1.runScore).toLocaleString();
+    $('w2pC1').textContent = p1.runCoins.toLocaleString();
+    $('w2pSt1').textContent = p1.stageIdx + 1;
+    $('w2pQ1').textContent = p1.questsSolved;
+    $('w2pS2').textContent = Math.floor(p2.runScore).toLocaleString();
+    $('w2pC2').textContent = p2.runCoins.toLocaleString();
+    $('w2pSt2').textContent = p2.stageIdx + 1;
+    $('w2pQ2').textContent = p2.questsSolved;
+    $('winner2pOverlay').classList.remove('hidden');
+    sfx.victory();
+  }
+
+  // =========================================================
+  // 8. INPUT HANDLING (Keyboard + Touch/Swipe)
+  // =========================================================
+  function triggerMove(r, dir) {
+    if (!r || !r.alive) return;
+    if (dir === 'left' && r.targetLane > -1) { r.targetLane--; sfx.lane(); }
+    if (dir === 'right' && r.targetLane < 1) { r.targetLane++; sfx.lane(); }
+    if (dir === 'jump' && !r.jumping) {
+      r.jumping = true; r.sliding = false;
+      r.vy = r.hasHover ? 610 : 535;
+      sfx.jump();
+    }
+    if (dir === 'slide') {
+      if (r.jumping) r.vy = -820;
+      r.sliding = true; r.slideTimer = 0.6;
+      sfx.slide();
+    }
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (gameState === STATE.PLAYING) {
+      if (isTwoPlayer) {
+        if (e.code === 'KeyA') triggerMove(runners[0], 'left');
+        if (e.code === 'KeyD') triggerMove(runners[0], 'right');
+        if (e.code === 'KeyW') triggerMove(runners[0], 'jump');
+        if (e.code === 'KeyS') triggerMove(runners[0], 'slide');
+        if (e.code === 'ArrowLeft') { e.preventDefault(); triggerMove(runners[1], 'left'); }
+        if (e.code === 'ArrowRight') { e.preventDefault(); triggerMove(runners[1], 'right'); }
+        if (e.code === 'ArrowUp') { e.preventDefault(); triggerMove(runners[1], 'jump'); }
+        if (e.code === 'ArrowDown') { e.preventDefault(); triggerMove(runners[1], 'slide'); }
+      } else {
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') triggerMove(runners[0], 'left');
+        if (e.code === 'KeyD' || e.code === 'ArrowRight') triggerMove(runners[0], 'right');
+        if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space') { e.preventDefault(); triggerMove(runners[0], 'jump'); }
+        if (e.code === 'KeyS' || e.code === 'ArrowDown') { e.preventDefault(); triggerMove(runners[0], 'slide'); }
+      }
+      if (e.code === 'KeyP' || e.code === 'Escape') pauseGame();
+    } else if (gameState === STATE.PAUSED && (e.code === 'KeyP' || e.code === 'Escape')) {
+      resumeGame();
+    }
+  });
+
+  // Swipe gestures for 1P mobile
+  let touchX = 0, touchY = 0;
+  canvas.addEventListener('touchstart', (e) => {
+    touchX = e.touches[0].clientX;
+    touchY = e.touches[0].clientY;
+  }, { passive: true });
+  canvas.addEventListener('touchend', (e) => {
+    if (gameState !== STATE.PLAYING || isTwoPlayer) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    const dy = e.changedTouches[0].clientY - touchY;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 28) {
+      triggerMove(runners[0], dx > 0 ? 'right' : 'left');
+    } else if (Math.abs(dy) > 28) {
+      triggerMove(runners[0], dy < 0 ? 'jump' : 'slide');
+    }
+  }, { passive: true });
+
+  $('tLeft').onclick = () => triggerMove(runners[0], 'left');
+  $('tRight').onclick = () => triggerMove(runners[0], 'right');
+  $('tJump').onclick = () => triggerMove(runners[0], 'jump');
+  $('tSlide').onclick = () => triggerMove(runners[0], 'slide');
+
+  function pauseGame() {
+    gameState = STATE.PAUSED;
+    $('pauseOverlay').classList.remove('hidden');
+  }
+  function resumeGame() {
+    $('pauseOverlay').classList.add('hidden');
+    gameState = STATE.PLAYING;
+  }
+  function toggleMute() {
+    const m = sfx.toggle();
+    const icon = m ? '🔇' : '🔊';
+    $('btnMute1p').textContent = icon;
+    $('btnMute2p').textContent = icon;
+    $('btnMenuMute').textContent = m ? '🔇 SOUND OFF' : '🔊 SOUND ON';
+  }
+
+  // Button bindings
+  $('btnMode1P').onclick = () => {
+    isTwoPlayer = false;
+    $('btnMode1P').className = 'mode-btn active-1p';
+    $('btnMode2P').className = 'mode-btn';
+    $('menuControlsHint').innerHTML = '<b>Controls:</b> A/D or ◀/▶ Lane &bull; W/Space/▲ Jump &bull; S/▼ Slide';
+    sfx.lane();
+  };
+  $('btnMode2P').onclick = () => {
+    isTwoPlayer = true;
+    $('btnMode2P').className = 'mode-btn active-2p';
+    $('btnMode1P').className = 'mode-btn';
+    $('menuControlsHint').innerHTML = '<b style="color:#34d399;">P1:</b> WASD &nbsp;&bull;&nbsp; <b style="color:#38bdf8;">P2:</b> Arrow Keys';
+    sfx.lane();
+  };
+  $('btnPlay').onclick = () => startGame(selectedStageIdx);
+  $('btnToggleStages').onclick = () => $('stageGridWrap').classList.toggle('hidden');
+  $('btnMenuMute').onclick = toggleMute;
+  $('btnMute1p').onclick = toggleMute;
+  $('btnMute2p').onclick = toggleMute;
+  $('btnPause1p').onclick = pauseGame;
+  $('btnPause2p').onclick = pauseGame;
+  $('btnResume').onclick = resumeGame;
+  $('btnPauseMenu').onclick = goToMenu;
+  $('btnRetry').onclick = () => startGame(selectedStageIdx);
+  $('btnGoMenu').onclick = goToMenu;
+  $('btnNextStage').onclick = () => startGame(Math.min(STAGES.length - 1, runners[0].stageIdx + 1));
+  $('btnVicMenu').onclick = goToMenu;
+  $('btn2pReplay').onclick = () => startGame(selectedStageIdx);
+  $('btn2pMenu').onclick = goToMenu;
+
+  // =========================================================
+  // 9. UPDATE LOGIC
+  // =========================================================
+  function updateRunner(r, idx, dt) {
+    if (!r.alive) return;
+    const st = STAGES[r.stageIdx];
+
+    r.x += (r.targetLane - r.x) * Math.min(1, dt * 15);
+    r.runCycle += dt * (r.speed / 30);
+
+    if (r.jumping) {
+      r.y += r.vy * dt;
+      r.vy -= (r.hasHover ? 1320 : 1580) * dt;
+      if (r.y <= 0) { r.y = 0; r.vy = 0; r.jumping = false; }
+    }
+    if (r.sliding) {
+      r.slideTimer -= dt;
+      if (r.slideTimer <= 0) r.sliding = false;
+    }
+    if (r.invuln > 0) r.invuln -= dt;
+    if (r.shake > 0) r.shake = Math.max(0, r.shake - dt * 42);
+
+    const progress = r.runDist / st.dist;
+    r.speed = st.speed * (1 + progress * 0.24);
+    const moveZ = r.speed * dt;
+    r.scrollZ += moveZ;
+    r.runDist += moveZ * 0.12;
+    r.runScore += moveZ * 0.08 * scoreMult(r);
+
+    // Stage complete -> Quest
+    if (r.runDist >= st.dist) {
+      r.runDist = st.dist;
+      updateHUD();
+      openQuest(idx);
+      return;
+    }
+
+    // Spawn obstacles
+    r.spawnTimer -= dt;
+    if (r.spawnTimer <= 0) {
+      const rv = Math.random();
+      const lane = Math.floor(Math.random() * 3) - 1;
+      if (rv < 0.24 && r.runDist > 60) {
+        r.obstacles.push({ lane: 0, z: MAX_Z, type: 'ufo', ufoX: Math.random() < 0.5 ? -1 : 1, dir: Math.random() < 0.5 ? 1 : -1, passed: false });
+      } else if (rv < 0.52) {
+        r.obstacles.push({ lane, z: MAX_Z, type: 'low', passed: false });
+      } else if (rv < 0.76) {
+        r.obstacles.push({ lane, z: MAX_Z, type: 'high', passed: false });
+      } else {
+        r.obstacles.push({ lane, z: MAX_Z, type: 'monster', kind: st.monster, passed: false });
+      }
+      r.spawnTimer = Math.max(0.68, 1.3 - st.id * 0.04 - progress * 0.2);
+    }
+
+    // Spawn hexagonal Energy Coins (regular + occasional +5 super coin)
+    r.coinTimer -= dt;
+    if (r.coinTimer <= 0) {
+      const lane = Math.floor(Math.random() * 3) - 1;
+      const isSuper = Math.random() < 0.22;
+      const count = isSuper ? 1 : 4;
+      for (let i = 0; i < count; i++) {
+        r.coins.push({
+          lane,
+          z: MAX_Z + i * 95,
+          y: isSuper ? 38 : 22,
+          value: isSuper ? 5 : 1,
+          collected: false,
+          spin: Math.random() * Math.PI * 2
+        });
+      }
+      r.coinTimer = 1.25 + Math.random() * 0.65;
+    }
+
+    // Update obstacles & collision
+    for (let i = r.obstacles.length - 1; i >= 0; i--) {
+      const o = r.obstacles[i];
+      o.z -= moveZ;
+      if (o.type === 'ufo') {
+        o.ufoX += o.dir * dt * 0.75;
+        if (o.ufoX > 1.1) o.dir = -1;
+        if (o.ufoX < -1.1) o.dir = 1;
+        o.lane = o.ufoX;
+      }
+      if (o.z < 52 && o.z > -38 && Math.abs(r.x - o.lane) < 0.54) {
+        const hit =
+          (o.type === 'low' && r.y < 36) ||
+          (o.type === 'high' && !r.sliding) ||
+          (o.type === 'ufo' && !r.sliding) ||
+          (o.type === 'monster' && r.y < 48);
+        if (hit && r.invuln <= 0) {
+          if (r.shield) {
+            r.shield = false; r.invuln = 1.5; r.shake = 12; sfx.shield();
+            showToast(`P${r.id}: HOVERBOARD SHIELD ABSORBED HIT!`);
+          } else {
+            r.lives--; r.invuln = 1.5; r.shake = 18; sfx.hit();
+            if (r.lives <= 0) {
+              r.alive = false;
+              if (isTwoPlayer) {
+                if (!runners[0].alive && !runners[1].alive) show2PWinner();
+              } else {
+                save.totalCoins = r.totalCoins;
+                persistSave();
+                $('goScore').textContent = Math.floor(r.runScore).toLocaleString();
+                $('goCoins').textContent = r.runCoins.toLocaleString();
+                $('goTotalCoins').textContent = save.totalCoins.toLocaleString();
+                $('gameOverOverlay').classList.remove('hidden');
+                gameState = STATE.GAMEOVER;
+              }
+            }
+          }
+        }
+      }
+      if (!o.passed && o.z < -40) { o.passed = true; r.runScore += 25 * scoreMult(r); }
+      if (o.z < -180) r.obstacles.splice(i, 1);
+    }
+
+    // Update coins & magnet beam
+    const magLane = r.hasPet ? 2.1 : (r.hasSkate ? 1.1 : 0.62);
+    const magZ = r.hasPet ? 340 : (r.hasSkate ? 140 : 70);
+    for (let i = r.coins.length - 1; i >= 0; i--) {
+      const c = r.coins[i];
+      c.z -= moveZ;
+      c.spin += dt * 4.5;
+      if (!c.collected && c.z < magZ && c.z > -45 && Math.abs(r.x - c.lane) < magLane) {
+        if (r.hasPet || r.hasSkate) {
+          c.lane += (r.x - c.lane) * Math.min(1, dt * 16);
+          c.y += (r.y + 24 - c.y) * Math.min(1, dt * 16);
+        }
+        if (c.z < 58 && Math.abs(r.x - c.lane) < 0.72 && Math.abs(r.y + 24 - c.y) < 82) {
+          c.collected = true;
+          r.runCoins += c.value;
+          r.totalCoins += c.value;
+          r.runScore += c.value * 12 * scoreMult(r);
+          r.popups.push({ text: `+${c.value}`, lane: r.x, y: r.y + 78, z: 20, life: 0.75, color: c.value > 1 ? '#34d399' : '#fbbf24' });
+          checkGearUnlocks(r);
+          sfx.coin();
+        }
+      }
+      if (c.collected || c.z < -140) r.coins.splice(i, 1);
+    }
+
+    // Floating popups
+    for (let i = r.popups.length - 1; i >= 0; i--) {
+      const p = r.popups[i];
+      p.y += dt * 95;
+      p.life -= dt;
+      if (p.life <= 0) r.popups.splice(i, 1);
+    }
+  }
+
+  // =========================================================
+  // 10. ORIGINAL PROCEDURAL SCI-FI RENDERING
+  // =========================================================
+  function drawBackgroundAndTrack(st, scrollZ) {
+    const horizonY = H * 0.37;
+
+    // Sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+    sky.addColorStop(0, st.skyTop);
+    sky.addColorStop(1, st.skyBot);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, horizonY + 10);
+
+    // Twinkling stars
+    stars.forEach(s => {
+      const alpha = 0.4 + 0.5 * Math.sin(globalTime * 2 + s.tw);
+      ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Unique stage horizon art
+    ctx.save();
+    if (st.bgType === 'city') {
+      const count = 16;
+      const bw = W / count;
+      for (let i = 0; i < count; i++) {
+        const bh = 38 + ((i * 53) % 95);
+        ctx.fillStyle = 'rgba(8, 15, 34, 0.9)';
+        ctx.fillRect(i * bw + 2, horizonY - bh, bw - 6, bh);
+        ctx.strokeStyle = st.horizon;
+        ctx.globalAlpha = 0.25;
+        ctx.strokeRect(i * bw + 2, horizonY - bh, bw - 6, bh);
+        ctx.globalAlpha = 1;
+      }
+    } else if (st.bgType === 'rings' || st.bgType === 'portal') {
+      ctx.strokeStyle = st.horizon;
+      for (let i = 1; i <= 3; i++) {
+        ctx.globalAlpha = 0.16 * i;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(W * 0.5, horizonY - 20, 70 + i * 52 + Math.sin(globalTime + i) * 6, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    } else if (st.bgType === 'canyon' || st.bgType === 'peaks') {
+      ctx.fillStyle = 'rgba(15, 10, 30, 0.85)';
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY);
+      for (let x = 0; x <= W; x += W / 10) {
+        const py = horizonY - (35 + Math.abs(Math.sin(x * 0.015 + st.id)) * 95);
+        ctx.lineTo(x, py);
+      }
+      ctx.lineTo(W, horizonY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = st.horizon;
+      ctx.globalAlpha = 0.35;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    } else {
+      // Glowing synthwave sun / orb
+      const grad = ctx.createRadialGradient(W * 0.5, horizonY - 24, 10, W * 0.5, horizonY - 24, 95);
+      grad.addColorStop(0, st.accent);
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(W * 0.5, horizonY - 24, 95, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Horizon glow line
+    ctx.fillStyle = st.horizon;
+    ctx.globalAlpha = 0.45;
+    ctx.fillRect(0, horizonY - 2, W, 4);
+    ctx.globalAlpha = 1;
+
+    // Ground plane
+    const ground = ctx.createLinearGradient(0, horizonY, 0, H);
+    ground.addColorStop(0, st.skyBot);
+    ground.addColorStop(1, '#020617');
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, horizonY, W, H - horizonY);
+
+    // Track surface trapezoid
+    const tl = project(-1.55, 0, MAX_Z);
+    const tr = project(1.55, 0, MAX_Z);
+    const bl = project(-1.55, 0, -200);
+    const br = project(1.55, 0, -200);
+
+    ctx.fillStyle = st.track;
+    ctx.beginPath();
+    ctx.moveTo(tl.sx, tl.sy);
+    ctx.lineTo(tr.sx, tr.sy);
+    ctx.lineTo(br.sx, br.sy);
+    ctx.lineTo(bl.sx, bl.sy);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp Neon Track Rails & Lane Guides
+    [-1.55, -0.5, 0.5, 1.55].forEach((lx, i) => {
+      const p1 = project(lx, 0, MAX_Z);
+      const p2 = project(lx, 0, -200);
+      ctx.strokeStyle = (i === 0 || i === 3) ? st.accent : 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = (i === 0 || i === 3) ? 4 : 2;
+      ctx.beginPath();
+      ctx.moveTo(p1.sx, p1.sy);
+      ctx.lineTo(p2.sx, p2.sy);
+      ctx.stroke();
+    });
+
+    // Scrolling perspective grid bars
+    const step = 160;
+    const offset = scrollZ % step;
+    ctx.strokeStyle = st.accent;
+    for (let z = MAX_Z - offset; z > -150; z -= step) {
+      const l = project(-1.55, 0, z);
+      const r = project(1.55, 0, z);
+      ctx.globalAlpha = Math.max(0.08, Math.min(0.42, 1 - z / MAX_Z));
+      ctx.lineWidth = Math.max(1, 2.5 * l.scale);
+      ctx.beginPath();
+      ctx.moveTo(l.sx, l.sy);
+      ctx.lineTo(r.sx, r.sy);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Crystal-clear 3D-style hexagonal gold Energy Coin
+  function drawEnergyCoin(c) {
+    const p = project(c.lane, c.y, c.z);
+    const s = p.scale;
+    const r = (c.value > 1 ? 28 : 22) * s;
+    if (r < 2) return;
+
+    // Ground shadow
+    const sh = project(c.lane, 0, c.z);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath();
+    ctx.ellipse(sh.sx, sh.sy, r * 0.85, r * 0.28, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pulsing halo ring
+    ctx.save();
+    ctx.translate(p.sx, p.sy);
+    ctx.strokeStyle = c.value > 1 ? '#34d399' : '#fbbf24';
+    ctx.globalAlpha = 0.35 + 0.2 * Math.sin(globalTime * 6 + c.spin);
+    ctx.lineWidth = Math.max(1.5, 3 * s);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.32, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Spin width effect
+    const wScale = 0.6 + 0.4 * Math.abs(Math.cos(c.spin));
+    ctx.scale(wScale, 1);
+
+    // Hexagon coin body
+    const drawHex = (rad) => {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI / 3) * i - Math.PI / 6;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    };
+
+    const g = ctx.createLinearGradient(-r, -r, r, r);
+    if (c.value > 1) {
+      g.addColorStop(0, '#6ee7b7'); g.addColorStop(0.5, '#10b981'); g.addColorStop(1, '#047857');
+    } else {
+      g.addColorStop(0, '#fef08a'); g.addColorStop(0.5, '#f59e0b'); g.addColorStop(1, '#b45309');
+    }
+    drawHex(r);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = Math.max(1.2, 2.6 * s);
+    ctx.stroke();
+
+    // Inner bevel
+    drawHex(r * 0.62);
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+    ctx.lineWidth = Math.max(1, 1.8 * s);
+    ctx.stroke();
+
+    // Label on super coins
+    if (c.value > 1 && r > 9) {
+      ctx.fillStyle = '#022c22';
+      ctx.font = `900 ${Math.floor(r * 0.85)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('5', 0, 1);
+    }
+    ctx.restore();
+  }
+
+  // Original UFOs, Cyber-Monsters & Sci-Fi Barriers
+  function drawObstacle(o, st) {
+    const p = project(o.lane, 0, o.z);
+    const s = p.scale;
+    if (s < 0.04) return;
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.48)';
+    ctx.beginPath();
+    ctx.ellipse(p.sx, p.sy, 48 * s, 14 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (o.type === 'ufo') {
+      const uy = p.sy - 96 * s + Math.sin(globalTime * 5 + o.z * 0.02) * 8 * s;
+      // Tractor beam
+      const beam = ctx.createLinearGradient(p.sx, uy, p.sx, p.sy);
+      beam.addColorStop(0, 'rgba(34,211,238,0.42)');
+      beam.addColorStop(1, 'rgba(34,211,238,0.03)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(p.sx - 18 * s, uy + 8 * s);
+      ctx.lineTo(p.sx + 18 * s, uy + 8 * s);
+      ctx.lineTo(p.sx + 46 * s, p.sy);
+      ctx.lineTo(p.sx - 46 * s, p.sy);
+      ctx.closePath();
+      ctx.fill();
+
+      // Saucer hull
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = Math.max(1.5, 3 * s);
+      ctx.beginPath();
+      ctx.ellipse(p.sx, uy, 62 * s, 18 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing dome
+      ctx.fillStyle = '#67e8f9';
+      ctx.beginPath();
+      ctx.arc(p.sx, uy - 6 * s, 26 * s, Math.PI, 0);
+      ctx.fill();
+
+      // Spinning dome lights
+      for (let i = -2; i <= 2; i++) {
+        ctx.fillStyle = (Math.floor(globalTime * 8) + i) % 2 === 0 ? '#fbbf24' : '#e879f9';
+        ctx.beginPath();
+        ctx.arc(p.sx + i * 20 * s, uy + 2 * s, 4.5 * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return;
+    }
+
+    if (o.type === 'low') {
+      // Plasma jump barrier
+      const w = 96 * s, h = 44 * s;
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = Math.max(1.5, 3 * s);
+      ctx.fillRect(p.sx - w / 2, p.sy - h, w, h);
+      ctx.strokeRect(p.sx - w / 2, p.sy - h, w, h);
+      ctx.fillStyle = '#fb7185';
+      ctx.fillRect(p.sx - w / 2 + 6 * s, p.sy - h + 8 * s, w - 12 * s, 10 * s);
+      return;
+    }
+
+    if (o.type === 'high') {
+      // Overhead laser gate (slide under!)
+      const w = 112 * s, h = 112 * s;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = Math.max(2, 6 * s);
+      ctx.beginPath();
+      ctx.moveTo(p.sx - w / 2, p.sy);
+      ctx.lineTo(p.sx - w / 2, p.sy - h);
+      ctx.lineTo(p.sx + w / 2, p.sy - h);
+      ctx.lineTo(p.sx + w / 2, p.sy);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(232, 121, 249, 0.78)';
+      ctx.fillRect(p.sx - w / 2, p.sy - h + 14 * s, w, 46 * s);
+      return;
+    }
+
+    // Cyber-Monster
+    const bob = Math.sin(globalTime * 7 + o.z * 0.03) * 6 * s;
+    const my = p.sy - 46 * s + bob;
+    ctx.fillStyle = '#1f2937';
+    ctx.strokeStyle = st.accent;
+    ctx.lineWidth = Math.max(1.5, 3 * s);
+    ctx.beginPath();
+    ctx.arc(p.sx, my, 36 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing visor / eyes
+    ctx.fillStyle = '#fb7185';
+    ctx.fillRect(p.sx - 20 * s, my - 10 * s, 14 * s, 8 * s);
+    ctx.fillRect(p.sx + 6 * s, my - 10 * s, 14 * s, 8 * s);
+  }
+
+  // Draw Runner + Plasma Hoverboard + Quantum Skateboard + Cyber-Owl Drone Pet
+  function drawRunner(r) {
+    if (r.invuln > 0 && Math.floor(r.invuln * 12) % 2 === 0) return;
+    const p = project(r.x, r.y, 0);
+    const sh = project(r.x, 0, 0);
+    const s = p.scale;
+
+    // Shadow on track
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.beginPath();
+    ctx.ellipse(sh.sx, sh.sy, 34 * s, 10 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 1. PLASMA HOVERBOARD (1,000 coins)
+    if (r.hasHover) {
+      ctx.save();
+      ctx.translate(p.sx, p.sy + 6 * s);
+      ctx.fillStyle = '#0ea5e9';
+      ctx.strokeStyle = '#67e8f9';
+      ctx.lineWidth = 3 * s;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 44 * s, 11 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Thruster flame
+      ctx.fillStyle = 'rgba(34,211,238,0.75)';
+      ctx.beginPath();
+      ctx.ellipse(0, 12 * s, 26 * s, (7 + Math.sin(globalTime * 25) * 3) * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. QUANTUM SKATEBOARD (2,000 coins)
+    if (r.hasSkate) {
+      ctx.save();
+      ctx.translate(p.sx, p.sy - 2 * s);
+      ctx.fillStyle = '#e879f9';
+      ctx.fillRect(-34 * s, -4 * s, 68 * s, 8 * s);
+      ctx.fillStyle = '#22d3ee';
+      ctx.beginPath(); ctx.arc(-20 * s, 6 * s, 7 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(20 * s, 6 * s, 7 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Runner Body (Cyber Suit)
+    const bodyH = r.sliding ? 34 * s : 64 * s;
+    const suitColor = r.id === 1 ? '#34d399' : '#38bdf8';
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = suitColor;
+    ctx.lineWidth = 3.5 * s;
+    ctx.fillRect(p.sx - 18 * s, p.sy - bodyH, 36 * s, bodyH);
+    ctx.strokeRect(p.sx - 18 * s, p.sy - bodyH, 36 * s, bodyH);
+
+    // Helmet & Visor
+    const headY = p.sy - bodyH - 18 * s;
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(p.sx, headY, 18 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(p.sx - 12 * s, headY - 6 * s, 24 * s, 8 * s);
+
+    // Active Shield Aura
+    if (r.shield) {
+      ctx.strokeStyle = 'rgba(34,211,238,0.65)';
+      ctx.lineWidth = 3 * s;
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy - 40 * s, 52 * s, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 3. CYBER-OWL DRONE PET (3,000 coins)
+    if (r.hasPet) {
+      const ox = p.sx + 58 * s;
+      const oy = p.sy - 72 * s + Math.sin(globalTime * 6) * 10 * s;
+      const flap = Math.sin(globalTime * 16) * 12 * s;
+
+      // Coin-magnet beam toward nearest close coin
+      const targetCoin = r.coins.find(c => !c.collected && c.z < 320 && c.z > -30);
+      if (targetCoin) {
+        const cp = project(targetCoin.lane, targetCoin.y, targetCoin.z);
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(cp.sx, cp.sy);
+        ctx.stroke();
+      }
+
+      // Holographic wings
+      ctx.fillStyle = 'rgba(52, 211, 153, 0.72)';
+      ctx.beginPath();
+      ctx.moveTo(ox - 10 * s, oy);
+      ctx.lineTo(ox - 34 * s, oy - 12 * s + flap);
+      ctx.lineTo(ox - 24 * s, oy + 12 * s);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(ox + 10 * s, oy);
+      ctx.lineTo(ox + 34 * s, oy - 12 * s + flap);
+      ctx.lineTo(ox + 24 * s, oy + 12 * s);
+      ctx.closePath();
+      ctx.fill();
+
+      // Robotic owl body
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.2 * s;
+      ctx.beginPath();
+      ctx.arc(ox, oy, 16 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing eyes
+      ctx.fillStyle = '#22d3ee';
+      ctx.beginPath(); ctx.arc(ox - 5 * s, oy - 2 * s, 3.5 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ox + 5 * s, oy - 2 * s, 3.5 * s, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawPopups(r) {
+    r.popups.forEach(pop => {
+      const p = project(pop.lane, pop.y, pop.z);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pop.life / 0.75);
+      ctx.font = '900 26px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, p.sx, p.sy);
+      ctx.restore();
+    });
+  }
+
+  function renderViewport(r, viewX, viewW) {
+    const st = STAGES[r.stageIdx];
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(viewX, 0, viewW, H);
+    ctx.clip();
+    ctx.translate(viewX, 0);
+    if (r.shake > 0) {
+      ctx.translate((Math.random() - 0.5) * r.shake, (Math.random() - 0.5) * r.shake);
+    }
+
+    const savedW = W;
+    W = viewW;
+
+    drawBackgroundAndTrack(st, r.scrollZ);
+
+    // Draw coins back-to-front
+    r.coins.filter(c => !c.collected).sort((a, b) => b.z - a.z).forEach(drawEnergyCoin);
+    // Draw obstacles back-to-front
+    r.obstacles.sort((a, b) => b.z - a.z).forEach(o => drawObstacle(o, st));
+    // Draw runner
+    drawRunner(r);
+    // Draw popups
+    drawPopups(r);
+
+    if (!r.alive) {
+      ctx.fillStyle = 'rgba(2,6,23,0.65)';
+      ctx.fillRect(0, 0, viewW, H);
+      ctx.fillStyle = '#fb7185';
+      ctx.font = '900 38px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('OUT!', viewW / 2, H / 2);
+    }
+
+    W = savedW;
+    ctx.restore();
+  }
+
+  function render() {
+    if (gameState === STATE.MENU) {
+      drawBackgroundAndTrack(STAGES[selectedStageIdx], globalTime * 190);
+      return;
+    }
+
+    if (isTwoPlayer) {
+      const half = W / 2;
+      renderViewport(runners[0], 0, half);
+      renderViewport(runners[1], half, half);
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(half - 2, 0, 4, H);
+    } else {
+      renderViewport(runners[0], 0, W);
+    }
+  }
+
+  // =========================================================
+  // 11. MAIN ANIMATION LOOP
+  // =========================================================
+  let lastTs = 0;
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    globalTime += dt;
+
+    if (toastTimer > 0) {
+      toastTimer -= dt;
+      if (toastTimer <= 0) $('toast').classList.add('hidden');
+    }
+
+    if (gameState === STATE.PLAYING) {
+      runners.forEach((r, idx) => {
+        if (gameState === STATE.PLAYING) updateRunner(r, idx, dt);
+      });
+      updateHUD();
+    }
+
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  window.onload = () => {
+    updateMenuUI();
+    requestAnimationFrame(loop);
+  };
+})();
+</script>
+</body>
+</html>
